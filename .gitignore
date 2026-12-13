@@ -1,0 +1,22 @@
+# Gradle / Kotlin のキャッシュとビルド結果
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+
+# PCごとの設定（SDKの場所＝ユーザー名が入る）
+local.properties
+
+# IDE
+.idea/
+*.iml
+
+# APK は Releases に添付する（リポジトリには入れない）
+*.apk
+*.aab
+
+# 署名鍵は絶対に上げない
+*.jks
+*.keystore
+keystore.properties

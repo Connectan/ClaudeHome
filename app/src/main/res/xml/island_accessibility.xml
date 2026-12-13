@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No event types, no window content: the service only owns the overlay window. (It asks for
+     window-opened events at run time, only while its card is open.) -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/island_service_desc"
+    android:notificationTimeout="1000" />

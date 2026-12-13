@@ -1,0 +1,516 @@
+package io.github.connectan.lumen.island
+
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import io.github.connectan.lumen.BuildConfig
+import io.github.connectan.lumen.R
+import android.graphics.Typeface
+import android.graphics.Paint
+import android.accessibilityservice.AccessibilityService
+import android.app.ActivityOptions
+import android.appwidget.AppWidgetHostView
+import android.os.PowerManager
+import android.os.SystemClock
+import android.widget.FrameLayout
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.res.Configuration
+import android.graphics.Outline
+import android.graphics.PixelFormat
+import android.graphics.RectF
+import android.hardware.camera2.CameraManager
+import android.provider.Settings
+import androidx.core.content.ContextCompat
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.view.animation.AccelerateInterpolator
+import android.view.ViewOutlineProvider
+import android.view.WindowInsets
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import io.github.connectan.lumen.data.LumenSettings
+import io.github.connectan.lumen.graph
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlin.math.min
+
+/**
+ * Draws the island over other apps, around the camera. It is an accessibility service only because
+ * that is the one overlay allowed to cover the status bar and receive taps there. It cannot read
+ * window content, and it subscribes to nothing except "a window opened", and that only while the
+ * card is open (to close it when its widget opens the app). No window exists unless something is
+ * playing, Maps is navigating, the torch or hotspot is on, or (mascot switched on) Home is in front.
+ */
+class IslandOverlayService : AccessibilityService() {
+    private val main = Handler(Looper.getMainLooper())
+    private var scope: CoroutineScope? = null
+    private var settings = LumenSettings()
+    private lateinit var wm: WindowManager
+
+    private var pill: IslandView? = null
+    private var sheet: FrameLayout? = null
+    private var card: IslandView? = null
+    private var sheetWidget: AppWidgetHostView? = null
+    private var sheetPkg: String? = null
+    private var widgets: IslandWidget? = null
+    /** Swiped away: only an invisible spot on the camera is left, to swipe it back. */
+    private var dismissed = false
+    private var wasPlaying = false
+    private val torches = HashSet<String>()
+    private var hotspot = false
+    /** Nothing edition: the toy running now, and the loop that looks for it while the screen is in use. */
+    private var toy: GlyphToy? = null
+    private var toyWatch: Job? = null
+    /** The pill window is only the invisible swipe spot at the moment. */
+    private var spotOnly = false
+    private val foldMascot = Runnable { IslandBus.mascot = Mascot.AWAY }
+
+    private val torch = object : CameraManager.TorchCallback() {
+        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+            if (if (enabled) torches.add(cameraId) else torches.remove(cameraId)) refresh()
+        }
+    }
+
+    private val accessPoint = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val on = intent.getIntExtra("wifi_state", 0) == AP_ENABLED
+            if (on != hotspot) { hotspot = on; refresh() }
+        }
+    }
+    /**
+     * The session that was just playing. A paused one is shown only if it is this very session, and
+     * only for a moment: players keep a paused session alive long after their app was closed, and
+     * some (Spotify) make a new paused one a few seconds after being swiped away.
+     */
+    private var recent: Any? = null
+    /** When [recent] paused. Wall time including sleep: a posted delay stands still while the phone sleeps. */
+    private var pausedAt = 0L
+    private val expirePaused: Runnable = Runnable {
+        // Not from under the user's finger: wait while the card is open.
+        if (sheet != null) { pausedAt = SystemClock.elapsedRealtime(); main.postDelayed(expirePaused, PAUSED_MS) }
+        else { recent = null; refresh() }
+    }
+
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = refresh()
+    }
+
+    override fun onServiceConnected() {
+        wm = getSystemService(WindowManager::class.java)
+        widgets = IslandWidget(this)
+        val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        scope = s
+        s.launch { graph.settings.flow.collect { settings = it; refresh() } }
+        registerReceiver(screen, IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        })
+        IslandBus.listener = { refresh() }
+        getSystemService(CameraManager::class.java).registerTorchCallback(torch, main)
+        // Sticky where the system keeps the last state; otherwise the next change tells.
+        ContextCompat.registerReceiver(this, accessPoint, IntentFilter(AP_CHANGED), ContextCompat.RECEIVER_EXPORTED)
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        shutdown()
+        return super.onUnbind(intent)
+    }
+
+    private fun shutdown() {
+        if (scope == null) return
+        scope?.cancel(); scope = null
+        IslandBus.listener = null
+        runCatching { unregisterReceiver(screen) }
+        runCatching { unregisterReceiver(accessPoint) }
+        getSystemService(CameraManager::class.java).unregisterTorchCallback(torch)
+        main.removeCallbacksAndMessages(null)
+        remove(pill); pill = null
+        removeSheet()
+    }
+
+    override fun onDestroy() {
+        shutdown()
+        super.onDestroy()
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // Subscribed only while the card is open: a tap in the widget brought its app to the front.
+        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (event.packageName?.toString() == sheetPkg && event.className?.contains("Activity") == true) collapse()
+    }
+
+    override fun onInterrupt() = Unit
+
+    private fun watchWindows(on: Boolean) {
+        val info = serviceInfo ?: return
+        info.eventTypes = if (on) AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED else 0
+        serviceInfo = info
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        refresh()
+    }
+
+    private fun content(): IslandContent =
+        IslandContent(
+            IslandBus.media?.takeIf { it.playing || it.session == recent }, IslandBus.nav,
+            torch = torches.isNotEmpty(), hotspot = hotspot, mascot = mascot(), toy = toy,
+        )
+
+    /** The mascot as this window sees it: gone whenever another app is in front. */
+    private fun mascot() = if (settings.mascot && IslandBus.home) IslandBus.mascot else Mascot.AWAY
+
+    /** Brings the windows in line with what should be visible. Runs only on an event. */
+    private fun refresh() {
+        if (scope == null) return
+        val media = IslandBus.media
+        val playing = media?.playing == true
+        // Its session is gone (app closed): nothing to keep showing.
+        if (media == null || (!playing && media.session != recent)) recent = null
+        if (playing) {
+            recent = media?.session
+            main.removeCallbacks(expirePaused)
+        } else if (wasPlaying) {
+            pausedAt = SystemClock.elapsedRealtime()
+            main.postDelayed(expirePaused, PAUSED_MS)
+        }
+        wasPlaying = playing
+        if (!playing && recent != null && SystemClock.elapsedRealtime() - pausedAt >= PAUSED_MS) recent = null
+
+        // Screen off includes the always-on display: nothing may be drawn there.
+        val off = !getSystemService(PowerManager::class.java).isInteractive
+        val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        val portrait = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+        if (off) {
+            watchToys(false)
+            fadeAway()
+            return
+        }
+        // Back on before the fade finished.
+        for (v in listOfNotNull(pill, sheet)) { v.animate().cancel(); v.alpha = 1f }
+        watchToys(!locked && settings.island)
+        val content = content()
+        if (!content.something) dismissed = false
+        val mascotHere = settings.mascot && IslandBus.home
+        val show = IslandBus.preview || content.something || content.mascot != Mascot.AWAY
+        if (!settings.island || locked || !portrait || !(show || mascotHere)) {
+            removeSheet()
+            pill?.let { p -> p.hide { if (pill === p) { remove(p); pill = null } } }
+            return
+        }
+        val rect = pillRect()
+        if ((content.torch || content.hotspot || content.toy != null) && content.media == null && content.nav == null) clearCamera(rect, content)
+        if (content.mascot == Mascot.IN && content.something) rect.left -= rect.height() * 1.25f
+        IslandBus.pill.set(rect)
+        // Swiped away, or nothing to show on Home with the mascot switched on: only the swipe spot.
+        spotOnly = !show || (dismissed && !IslandBus.preview && content.mascot == Mascot.AWAY)
+        val p = pill ?: newView(expanded = false).also {
+            pill = it
+            wm.addView(it, params(if (spotOnly) spot(rect) else rect))
+        }
+        p.bind(content, rect)
+        if (spotOnly) {
+            removeSheet()
+            p.setWaving(false)
+            p.hide { if (pill === p && spotOnly) wm.updateViewLayout(p, params(spot(pillRect()))) }
+            return
+        }
+        wm.updateViewLayout(p, params(rect))
+        p.show()
+        card?.bind(IslandContent(content.media, content.nav, sheetWidget?.layoutParams?.height?.toFloat() ?: 0f, content.torch, content.hotspot, toy = content.toy), rect)
+    }
+
+    /**
+     * Where the invisible swipe-back target sits: wider than the island and reaching from the top
+     * edge to below it, so the finger does not have to land on the camera.
+     */
+    private fun spot(rect: RectF): RectF {
+        val d = resources.displayMetrics.density
+        return RectF(rect.left - 24 * d, 0f, rect.right + 24 * d, rect.bottom + 16 * d)
+    }
+
+    private fun newView(expanded: Boolean) = IslandView(this, expanded).also { v ->
+        v.onTapPill = { x -> tapPill(x) }
+        v.onToys = { GlyphToys.openManager(this); collapse() }
+        v.onSwipe = { inward -> swipe(inward) }
+        v.onTorchOff = { torches.toList().forEach { runCatching { getSystemService(CameraManager::class.java).setTorchMode(it, false) } }; collapse() }
+        v.onHotspot = { openHotspot() }
+        v.onClose = { collapse() }
+        v.onOpenApp = { openApp() }
+    }
+
+    private fun tapPill(x: Float) {
+        if (spotOnly) return
+        val c = content()
+        // A tap on the mascot's own end of the island is for the mascot, whatever else is showing.
+        val onMascot = x < IslandBus.pill.left + IslandBus.pill.height() * 1.6f
+        when {
+            onMascot && c.mascot == Mascot.IN -> IslandBus.mascot = Mascot.OUT
+            c.something -> expand()
+            c.mascot == Mascot.IN -> IslandBus.mascot = Mascot.OUT
+            c.mascot == Mascot.OUT -> { IslandBus.foldAfterReturn = false; IslandBus.mascot = Mascot.RETURNING }
+        }
+    }
+
+    /** [inward] puts things away; on the hidden spot any sideways swipe brings something out. */
+    private fun swipe(inward: Boolean) {
+        val mascotHere = settings.mascot && IslandBus.home
+        main.removeCallbacks(foldMascot)
+        if (spotOnly) {
+            if (dismissed) dismissed = false else if (mascotHere) IslandBus.mascot = Mascot.IN
+            refresh()
+            return
+        }
+        if (!inward) return
+        if (mascotHere && (IslandBus.mascot == Mascot.OUT || IslandBus.mascot == Mascot.RETURNING)) {
+            if (content().something) dismissed = true
+            if (IslandBus.mascot == Mascot.OUT) {
+                // It gets back in first; Home says when, and the island folds then.
+                IslandBus.foldAfterReturn = true
+                IslandBus.mascot = Mascot.RETURNING
+                // Folds anyway if Home never answers.
+                main.postDelayed(foldMascot, RETURN_LIMIT_MS)
+                return
+            }
+            // Swiped again while it was still on its way: fold now.
+            IslandBus.foldAfterReturn = false
+        }
+        if (mascotHere) IslandBus.mascot = Mascot.AWAY
+        if (content().something) dismissed = true
+        refresh()
+    }
+
+    private fun openHotspot() {
+        val flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        runCatching { startActivity(Intent("android.settings.TETHER_SETTINGS").addFlags(flags)) }
+            .onFailure { runCatching { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS).addFlags(flags)) } }
+        collapse()
+    }
+
+    private fun openApp() {
+        val c = content()
+        val target = c.nav?.open ?: c.media?.open
+        val sent = target != null && runCatching {
+            if (Build.VERSION.SDK_INT >= 34) {
+                target.send(ActivityOptions.makeBasic().apply {
+                    pendingIntentBackgroundActivityStartMode = ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                }.toBundle())
+            } else target.send()
+        }.isSuccess
+        val pkg = c.media?.pkg
+        if (!sent && pkg != null) {
+            packageManager.getLaunchIntentForPackage(pkg)?.let { runCatching { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        }
+        collapse()
+    }
+
+    private fun expand() {
+        if (sheet != null) return
+        val p = pill ?: return
+        val content = content()
+        if (!content.something) return
+        val rect = pillRect()
+        val v = newView(expanded = true)
+        val frame = FrameLayout(this)
+        frame.addView(v, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        v.bind(content, rect)
+
+        // The player's own widget, when the app has one. Navigation uses the built-in card.
+        val d = resources.displayMetrics.density
+        val widthPx = resources.displayMetrics.widthPixels - 2 * IslandView.WIDGET_SIDE_DP * d
+        val widget = content.media?.takeIf { content.nav == null && !content.torch && !content.hotspot }
+            ?.let { widgets?.create(it.pkg, (widthPx / d).toInt(), WIDGET_DP) }
+        if (widget != null) {
+            val height = WIDGET_DP * d
+            v.bind(IslandContent(content.media, content.nav, height), rect)
+            val spec = FrameLayout.LayoutParams(widthPx.toInt(), height.toInt()).apply {
+                leftMargin = v.cardRect.left.toInt()
+                topMargin = rect.top.toInt()
+            }
+            frame.addView(widget, spec)
+            // The island turns into the widget, which fills the growing shape: scaled to its width, cut off at its bottom edge.
+            var shown = height
+            var corner = IslandView.WIDGET_CORNER_DP * d
+            widget.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) =
+                    outline.setRoundRect(0, 0, view.width, shown.toInt(), corner)
+            }
+            widget.clipToOutline = true
+            widget.alpha = 0f
+            widget.pivotX = 0f
+            widget.pivotY = 0f
+            val shape = RectF()
+            v.onProgress = { o ->
+                val t = o.coerceIn(0f, 1.04f)
+                v.growth(t, shape)
+                val k = shape.width() / spec.width
+                widget.translationX = shape.left - spec.leftMargin
+                widget.translationY = shape.top - spec.topMargin
+                widget.scaleX = k
+                widget.scaleY = k
+                shown = min(spec.height.toFloat(), shape.height() / k)
+                corner = v.radius(t, shape) / k
+                widget.invalidateOutline()
+                widget.alpha = ((t - 0.2f) / 0.6f).coerceIn(0f, 1f)
+            }
+        }
+        sheet = frame
+        card = v
+        sheetWidget = widget
+        sheetPkg = content.media?.pkg
+        // The full-screen window takes over once it has drawn, so nothing flickers.
+        v.onFirstDraw = { main.post { p.visibility = View.INVISIBLE; p.setWaving(false); v.expand() } }
+        wm.addView(frame, params(null))
+        if (widget != null) watchWindows(true)
+    }
+
+    private fun collapse() {
+        val frame = sheet ?: return
+        val v = card ?: return
+        v.collapse {
+            pill?.visibility = View.VISIBLE
+            pill?.setWaving(IslandBus.media?.playing == true && IslandBus.nav == null && !spotOnly)
+            main.postDelayed({ if (sheet === frame) removeSheet() }, 32)
+        }
+    }
+
+    private fun removeSheet() {
+        val frame = sheet ?: return
+        sheet = null
+        card = null
+        sheetWidget = null
+        sheetPkg = null
+        remove(frame)
+        widgets?.stop()
+        watchWindows(false)
+        pill?.visibility = View.VISIBLE
+    }
+
+    /**
+     * The screen takes a moment to go dark after the power button: the island fades along with it
+     * and its windows are removed once it is invisible.
+     */
+    private fun fadeAway() {
+        fun fade(v: View, done: () -> Unit) {
+            // Holds on while the screen is still bright, then drops off with it.
+            v.animate().alpha(0f).setDuration(SCREEN_FADE_MS).setInterpolator(AccelerateInterpolator(2f)).withEndAction(done)
+        }
+        sheet?.let { v -> fade(v) { if (sheet === v) removeSheet() } }
+        pill?.let { v -> fade(v) { if (pill === v) { remove(v); pill = null } } }
+    }
+
+    private fun remove(v: View?) {
+        if (v != null && v.isAttachedToWindow) runCatching { wm.removeViewImmediate(v) }
+    }
+
+    /** Window for the pill ([rect]) or, with null, the full screen that catches the closing tap. */
+    private fun params(rect: RectF?) = WindowManager.LayoutParams(
+        rect?.width()?.toInt() ?: WindowManager.LayoutParams.MATCH_PARENT,
+        rect?.height()?.toInt() ?: WindowManager.LayoutParams.MATCH_PARENT,
+        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+        PixelFormat.TRANSLUCENT,
+    ).apply {
+        gravity = Gravity.TOP or Gravity.LEFT
+        x = rect?.left?.toInt() ?: 0
+        y = rect?.top?.toInt() ?: 0
+        if (Build.VERSION.SDK_INT >= 30) {
+            fitInsetsTypes = 0
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        // Full refresh rate for the morph; the window is gone again when it is closed.
+        @Suppress("DEPRECATION")
+        if (rect == null) preferredRefreshRate = wm.defaultDisplay.supportedModes.maxOf { it.refreshRate }
+    }
+
+    /** Pill in screen pixels: centred on the camera hole, moved and sized by the settings. */
+    private fun pillRect(): RectF {
+        val d = resources.displayMetrics.density
+        val dm = resources.displayMetrics
+        var cx = dm.widthPixels / 2f
+        var cy = 0f
+        if (Build.VERSION.SDK_INT >= 30) {
+            val insets: WindowInsets = wm.maximumWindowMetrics.windowInsets
+            val cut = insets.displayCutout?.boundingRectTop
+            if (cut != null && !cut.isEmpty) {
+                cx = cut.exactCenterX()
+                cy = cut.exactCenterY()
+            }
+        }
+        val h = settings.islandHeight * d
+        if (cy == 0f) {
+            val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+            cy = if (id > 0) resources.getDimensionPixelSize(id) / 2f else h
+        }
+        val w = settings.islandWidth * d
+        cx += settings.islandX * d
+        cy += settings.islandY * d
+        return RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
+    }
+
+    /**
+     * Looks for a running toy once a second, and only while the phone is unlocked with the
+     * screen on: nothing announces that a toy started or stopped.
+     */
+    private fun watchToys(on: Boolean) {
+        val wanted = BuildConfig.NOTHING && on && settings.glyphToy && GlyphToys.allowed(this)
+        if (wanted == (toyWatch != null)) return
+        toyWatch?.cancel()
+        toyWatch = null
+        if (!wanted) { toy = null; return }
+        toyWatch = scope?.launch {
+            var packages = emptyList<String>()
+            var tick = 0
+            while (true) {
+                // The button's list changes rarely: read it on starting, then once in a while.
+                if (tick++ % TOY_LIST_EVERY == 0) packages = withContext(Dispatchers.IO) { GlyphToys.packages(this@IslandOverlayService) }
+                val now = withContext(Dispatchers.IO) { GlyphToys.running(this@IslandOverlayService, packages) }
+                if (now?.component != toy?.component) { toy = now; refresh() }
+                delay(TOY_CHECK_MS)
+            }
+        }
+    }
+
+    /** Widens the pill, evenly, until its label sits beside the camera instead of under it. */
+    private fun clearCamera(rect: RectF, content: IslandContent) {
+        val d = resources.displayMetrics.density
+        val cut = if (Build.VERSION.SDK_INT >= 30) wm.maximumWindowMetrics.windowInsets.displayCutout?.boundingRectTop else null
+        val camera = if (cut == null || cut.isEmpty) 14 * d else minOf(cut.width() / 2f, 18 * d)
+        val running = content.toy
+        val label = running?.name ?: getString(
+            if (content.torch && content.hotspot) R.string.island_both else if (content.torch) R.string.island_torch else R.string.island_hotspot,
+        )
+        val text = Paint().apply { textSize = 12 * d; typeface = Typeface.DEFAULT_BOLD }.measureText(label)
+        val half = camera + 6 * d + text + 10 * d + (if (running != null) 24 * d else 0f)
+        val centre = rect.centerX()
+        if (half > rect.width() / 2f) { rect.left = centre - half; rect.right = centre + half }
+    }
+
+    private companion object {
+        /** The longest the island waits for the mascot to get back in. */
+        const val RETURN_LIMIT_MS = 1500L
+        const val TOY_CHECK_MS = 1000L
+        const val TOY_LIST_EVERY = 60
+        const val SCREEN_FADE_MS = 1000L
+        const val WIDGET_DP = 280
+        const val AP_CHANGED = "android.net.wifi.WIFI_AP_STATE_CHANGED"
+        const val AP_ENABLED = 13
+        /** A paused player stays reachable this long, then the island leaves. */
+        const val PAUSED_MS = 20_000L
+    }
+}

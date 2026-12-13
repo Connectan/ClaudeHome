@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A rounded house with a four-point spark as its window: original artwork. 108dp canvas, 72dp safe zone.
+     evenOdd cuts the spark out, so the same file works as the monochrome (themed) icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M49.5,31.6 Q54,28 58.5,31.6 L74.5,44.5 Q78,47.3 78,51.8 L78,70 Q78,77 71,77 L37,77 Q30,77 30,70 L30,51.8 Q30,47.3 33.5,44.5 Z M54,45 Q56.2,57.8 69,60 Q56.2,62.2 54,73 Q51.8,62.2 39,60 Q51.8,57.8 54,45 Z" />
+</vector>

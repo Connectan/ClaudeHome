@@ -1,0 +1,5 @@
+# Hand-written Baseline Profile (startup, home, drawer, icon rendering, search).
+# Compose / AndroidX libraries ship their own profiles, which AGP merges with this one.
+# Regenerate on a device with the Baseline Profile Gradle plugin for even better coverage.
+HSPLio/github/connectan/lumen/**;->**(**)**
+Lio/github/connectan/lumen/**;

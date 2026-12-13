@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Reading which Glyph Toy is running (the service list). A user cannot grant it in the UI:
+         `adb shell pm grant io.github.connectan.lumen.nothing android.permission.DUMP`. -->
+    <uses-permission
+        android:name="android.permission.DUMP"
+        tools:ignore="ProtectedPermissions" />
+    <!-- The system wants usage access together with DUMP for the service list. No usage history is read. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+    <queries>
+        <!-- Nothing's Glyph Toys list. -->
+        <package android:name="com.nothing.thirdparty" />
+        <!-- The apps that offer toys, for their names and pictures. -->
+        <intent>
+            <action android:name="com.nothing.glyph.TOY" />
+        </intent>
+        <intent>
+            <action android:name="com.nothing.glyph.TOYS_MANAGER" />
+        </intent>
+    </queries>
+</manifest>
