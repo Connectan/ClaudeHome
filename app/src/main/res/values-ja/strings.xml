@@ -215,5 +215,6 @@
     <string name="glyph_toy_sub">画面が点いてロックを解除している間、1秒ごとに確認してアイランドに表示します</string>
     <string name="glyph_toy_locked">権限（DUMP と使用状況へのアクセス）がないため表示できません。パソコンから adb で付与してください</string>
     <string name="glyph_toy_manage">Glyph Toysを開く</string>
+    <string name="island_fade">画面オフ時に消えるまでの時間</string>
 </resources>
 

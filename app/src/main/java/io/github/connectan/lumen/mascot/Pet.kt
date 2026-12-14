@@ -11,6 +11,15 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** A small pixel sign floating over its head. */
+enum class Mark(val rows: List<String>) {
+    NONE(emptyList()),
+    HEART(listOf("01010", "11111", "01110", "00100")),
+    SLEEP(listOf("1111", "0010", "0100", "1111")),
+    NOTE(listOf("0111", "0101", "0100", "1100", "1100")),
+    BANG(listOf("11", "11", "11", "00", "11")),
+}
+
 /**
  * The island's companion: the user's own picture, read back onto its 12 x 8 pixel grid
  * (assets/pet.png) so both sides match, and drawn in parts: body, arms, four legs and eyes.
@@ -41,11 +50,14 @@ object Pet {
     /**
      * Feet on ([cx], [ground]), about [size] wide (whole pixels per cell, so it stays symmetric).
      * [stride] counts steps (0 = standing), [squash] flattens (+) or stretches (-) it, [face] is
-     * -1 left … 1 right, [wave] is -1 … 1 of the arms, [spin] turns it about its middle.
+     * -1 left … 1 right, [wave] is -1 … 1 of the arms, [spin] turns it about its middle, [turn] is its
+     * [sit] 0 … 1 lets the body down onto the legs, [raise] lifts one
+     * arm, and [mark] floats over its head, [markAge] 0 … 1 rising and fading.
      */
     fun draw(
         context: Context, c: Canvas, cx: Float, ground: Float, size: Float, stride: Float = 0f, squash: Float = 0f,
         face: Float = 0f, shut: Boolean = false, alpha: Float = 1f, wave: Float = 0f, spin: Float = 0f, startled: Boolean = false,
+        happy: Boolean = false, sit: Float = 0f, raise: Float = 0f, mark: Mark = Mark.NONE, markAge: Float = 0f,
     ) {
         val b = load(context)
         val a = (255 * alpha.coerceIn(0f, 1f)).toInt()
@@ -63,18 +75,20 @@ object Pet {
             c.drawBitmap(b, src, dst, pixels)
         }
 
+        val down = sit.coerceIn(0f, 1f) * 1.6f * u
+
         // Legs: neighbours lift in turn while it walks; a lifted leg is shorter, still joined to the body.
         for (i in LEGS.indices) {
             val lift = if (stride == 0f) 0f else maxOf(0f, sin(stride * PI.toFloat() + if (i % 2 == 0) 0f else PI.toFloat()))
             src.set(LEGS[i], 6, LEGS[i] + 1, 8)
-            dst.set(LEGS[i] * u, 6 * u, (LEGS[i] + 1) * u, (8 - lift) * u)
+            dst.set(LEGS[i] * u, 6 * u + down, (LEGS[i] + 1) * u, maxOf(6 * u + down, (8 - lift) * u))
             c.drawBitmap(b, src, dst, pixels)
         }
         // Arms swing opposite to each other when walking, together when waving.
         val swing = if (stride == 0f) 0f else sin(stride * PI.toFloat())
-        part(0, 2, 2, 4, dy = (swing - wave) * 0.7f * u)
-        part(10, 2, 12, 4, dy = (-swing - wave) * 0.7f * u)
-        part(2, 0, 10, 6)
+        part(0, 2, 2, 4, dy = (swing - wave) * 0.7f * u + down)
+        part(10, 2, 12, 4, dy = (-swing - wave - raise * 1.8f) * 0.7f * u + down)
+        part(2, 0, 10, 6, dy = down)
 
         // Eyes, where it is looking.
         fill.color = eyeColor
@@ -82,7 +96,28 @@ object Pet {
         val look = face * 0.4f * u
         val top = if (shut) 1.4f else if (startled) 0.6f else 1f
         val bottom = if (shut) 1.7f else if (startled) 2.2f else 2f
-        for (x in EYES) c.drawRect(x * u + look, top * u, (x + 1) * u + look, bottom * u, fill)
+        fun eye(left: Float, from: Float, right: Float, to: Float) = c.drawRect(left * u + look, from * u + down, right * u + look, to * u + down, fill)
+        for (x in EYES) {
+            if (happy && !shut && !startled) {
+                // Smiling eyes: an arch, its top over the eye and a foot half a cell out on each side.
+                eye(x.toFloat(), 0.9f, x + 1f, 1.4f)
+                eye(x - 0.5f, 1.4f, x.toFloat(), 1.9f)
+                eye(x + 1f, 1.4f, x + 1.5f, 1.9f)
+            } else eye(x.toFloat(), top, x + 1f, bottom)
+        }
         c.restore()
+        if (mark != Mark.NONE) drawMark(c, mark, cx + 3 * u, ground - 9.5f * u - markAge * 3 * u, u * 0.8f, alpha * (1f - markAge * markAge))
+    }
+
+    /** Upright whatever the body is doing; its bottom left corner is at ([x], [y]). */
+    private fun drawMark(c: Canvas, mark: Mark, x: Float, y: Float, cell: Float, alpha: Float) {
+        fill.color = 0xFFD97757.toInt()
+        fill.alpha = (255 * alpha.coerceIn(0f, 1f)).toInt()
+        mark.rows.forEachIndexed { j, row ->
+            row.forEachIndexed { i, on ->
+                val top = y - (mark.rows.size - j) * cell
+                if (on == '1') c.drawRect(x + i * cell, top, x + (i + 1) * cell, top + cell, fill)
+            }
+        }
     }
 }

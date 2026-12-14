@@ -405,7 +405,7 @@ class IslandOverlayService : AccessibilityService() {
     private fun fadeAway() {
         fun fade(v: View, done: () -> Unit) {
             // Holds on while the screen is still bright, then drops off with it.
-            v.animate().alpha(0f).setDuration(SCREEN_FADE_MS).setInterpolator(AccelerateInterpolator(2f)).withEndAction(done)
+            v.animate().alpha(0f).setDuration(settings.islandFadeMs.toLong()).setInterpolator(AccelerateInterpolator(2f)).withEndAction(done)
         }
         sheet?.let { v -> fade(v) { if (sheet === v) removeSheet() } }
         pill?.let { v -> fade(v) { if (pill === v) { remove(v); pill = null } } }
@@ -506,7 +506,6 @@ class IslandOverlayService : AccessibilityService() {
         const val RETURN_LIMIT_MS = 1500L
         const val TOY_CHECK_MS = 1000L
         const val TOY_LIST_EVERY = 60
-        const val SCREEN_FADE_MS = 1000L
         const val WIDGET_DP = 280
         const val AP_CHANGED = "android.net.wifi.WIFI_AP_STATE_CHANGED"
         const val AP_ENABLED = 13

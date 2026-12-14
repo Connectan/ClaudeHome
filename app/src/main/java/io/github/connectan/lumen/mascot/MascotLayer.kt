@@ -17,6 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.drop
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -53,8 +57,19 @@ class Pose {
     var wave by mutableStateOf(0f)
     var spin by mutableStateOf(0f)
     var startled by mutableStateOf(false)
+    var happy by mutableStateOf(false)
+    var sit by mutableStateOf(0f)
+    var raise by mutableStateOf(0f)
+    /** Off its footing for a trick: up in its own heights, aside in its own widths. */
+    var lift by mutableStateOf(0f)
+    var shift by mutableStateOf(0f)
+    var mark by mutableStateOf(Mark.NONE)
+    var markAge by mutableStateOf(0f)
 
-    fun calm() { stride = 0f; squash = 0f; face = 0f; shut = false; wave = 0f; spin = 0f; startled = false }
+    fun calm() {
+        stride = 0f; squash = 0f; face = 0f; shut = false; wave = 0f; spin = 0f; startled = false
+        happy = false; sit = 0f; raise = 0f; lift = 0f; shift = 0f; mark = Mark.NONE; markAge = 0f
+    }
 }
 
 enum class PetAct { WANDER, TAPPED, HELD, THROWN }
@@ -118,7 +133,17 @@ fun Modifier.perch(state: LauncherState, key: String): Modifier = composed {
 }
 
 /** After this many moves it dozes off, so a Home left open stops drawing. A tap wakes it. */
-private const val MOVES_BEFORE_SLEEP = 40
+private const val MOVES_BEFORE_SLEEP = 150
+
+/** What it may do next on Home, and how often compared with the others. */
+private enum class Move(val weight: Int) { WALK(8), DASH(7), MOONWALK(4), ROLL(4), BUNNY(6), LEAP(18), FLIP(10), PARKOUR(8), TRICK(35) }
+
+private fun nextMove(last: Move?): Move {
+    // Never the same travel twice running; tricks may follow each other, each a different one.
+    val choices = Move.entries.filter { it != last || it == Move.TRICK }
+    var roll = Random.nextInt(choices.sumOf { it.weight })
+    return choices.first { roll -= it.weight; roll < 0 }
+}
 
 /**
  * The companion running around Home, on the tops of the icons, the widgets and the dock and nowhere
@@ -138,12 +163,13 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
     val view = LocalView.current
     pet.width = size
     pet.touchable = visible && phase == Mascot.OUT
-    val page = state.pager?.currentPage
+    /** The page shown: what it stands on goes away when this changes. */
+    fun pages() = snapshotFlow { state.pager?.currentPage }.drop(1)
 
     // Without this it would stay out with nowhere to be seen.
     LaunchedEffect(enabled) { if (!enabled) { pose.at = Offset.Unspecified; IslandBus.mascot = Mascot.AWAY } }
 
-    LaunchedEffect(phase, visible, pet.act, page) {
+    LaunchedEffect(phase, visible, pet.act) {
         if (phase == Mascot.AWAY || phase == Mascot.IN) {
             pose.at = Offset.Unspecified; pose.calm(); pet.act = PetAct.WANDER
             return@LaunchedEffect
@@ -173,8 +199,10 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
             val pill = IslandBus.pill
             return Offset(pill.left + dp(7f) + size * inHouse / 2f - at[0], pill.bottom - at[1] + height * inHouse)
         }
-        /** The dock's top edge, without its rounded ends. */
-        fun dock(): Rect = state.dockRect.let { if (it.isEmpty) it else it.deflate(dp(14f)).copy(top = it.top) }
+        /** The dock's top edge, without its rounded ends. On the widget page the dock is faded away. */
+        fun dock(): Rect = state.dockRect.let {
+            if (it.isEmpty || state.currentHomePage < 0) Rect.Zero else it.deflate(dp(14f)).copy(top = it.top)
+        }
         /** The highest its feet may go: clear of the island and the status bar, not just touching them. */
         fun ceiling(): Float = screenTop() + height * 1.2f + dp(30f)
         fun perches(): List<Rect> {
@@ -189,7 +217,7 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
         }
 
         /** A jump along an arc that keeps its head below the island: a high one is lowered to fit, not cut flat. */
-        suspend fun hop(to: Offset, high: Float, ms: Int) {
+        suspend fun hop(to: Offset, high: Float, ms: Int, flips: Int = 0) {
             val from = pose.at
             val ceiling = ceiling()
             val rise = minOf(high, maxOf((from.y + to.y) / 2f - ceiling, dp(24f)))
@@ -199,7 +227,10 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
                 val y = from.y + (to.y - from.y) * t - rise * 4f * t * (1f - t)
                 pose.at = Offset(from.x + (to.x - from.x) * t, maxOf(y, minOf(ceiling, to.y)))
                 pose.squash = -0.3f * abs(1f - 2f * t)
+                pose.spin = 360f * flips * t * pose.face
+                pose.wave = if (flips > 0) 1f else 0f
             }
+            pose.spin = 0f; pose.wave = 0f
             animate(0f, 1f, animationSpec = tween(150)) { t, _ -> pose.squash = sin(t * 3.1416f) * 0.7f }
             pose.squash = 0f
         }
@@ -272,6 +303,7 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
 
         when (pet.act) {
             PetAct.HELD -> {
+                pose.calm()
                 var t = 0f
                 pose.startled = true
                 pose.scale = 1f
@@ -299,12 +331,23 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
             }
             PetAct.TAPPED -> {
                 pose.calm()
-                pose.startled = true
-                hop(pose.at, size * 0.9f, 360)
-                pose.startled = false
-                pose.face = 0f
-                animate(0f, 1f, animationSpec = tween(800, easing = LinearEasing)) { t, _ -> pose.wave = sin(t * 6f * 3.1416f) }
-                pose.wave = 0f
+                // Caught in the air: it lands first.
+                if (under(pose.at) == null) fall(Offset.Zero)
+                // A different answer each time.
+                when (Random.nextInt(4)) {
+                    0 -> {
+                        pose.startled = true
+                        hop(pose.at, size * 0.9f, 360)
+                        pose.startled = false
+                        pose.face = 0f
+                        pose.happy = true
+                        pose.perform(Trick.WAVE)
+                    }
+                    1 -> pose.perform(Trick.BACKFLIP)
+                    2 -> pose.perform(Trick.HOPS)
+                    else -> pose.perform(Trick.LOVE)
+                }
+                pose.calm()
                 pet.act = PetAct.WANDER
                 return@LaunchedEffect
             }
@@ -328,55 +371,93 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
         }
         pose.scale = 1f
         delay(250) // pages settle and report where things are
-        repeat(MOVES_BEFORE_SLEEP) {
-            val here = under(pose.at)
-            if (here == null) { fall(Offset.Zero); delay(400) }
+        /** To [x] along what it stands on, [frame] adding how it looks on the way. */
+        suspend fun go(x: Float, msPerStep: Int, frame: (t: Float, steps: Float, dir: Float) -> Unit) {
+            val from = pose.at
+            val steps = (abs(x - from.x) / (size * 0.3f)).coerceAtLeast(2f)
+            val dir = if (x < from.x) -1f else 1f
+            over((steps * msPerStep).toInt().coerceAtLeast(320)) { t ->
+                pose.at = Offset(from.x + (x - from.x) * t, from.y)
+                frame(t, steps, dir)
+            }
+        }
+
+        suspend fun leap(flips: Int) {
+            val at = pose.at
+            val ground = under(at)
+            val others = perches().filter { it != ground }
+            val next = others.firstOrNull { it == dock() && Random.nextInt(10) < 3 } ?: others.randomOrNull() ?: return
+            val to = spotOn(next)
+            val far = hypot(to.x - at.x, to.y - at.y) / view.height
+            hop(to, size * 2.4f + abs(to.y - at.y) * 0.35f, 520 + (far * 400).toInt(), flips)
+        }
+
+        var last: Move? = null
+        var lastTrick: Trick? = null
+        var moves = 0
+        while (true) {
+            if (moves++ >= MOVES_BEFORE_SLEEP) {
+                // Asleep, drawing nothing new, until the page under it is swapped.
+                pose.face = 0f
+                pose.sit = 1f
+                pose.shut = true
+                pages().first()
+                pose.calm()
+                delay(250)
+                moves = 0
+            }
+            if (under(pose.at) == null) { fall(Offset.Zero); delay(400) }
             val ground = under(pose.at)
-            val roll = Random.nextInt(10)
-            when {
-                ground != null && roll < 3 -> {          // walk along what it is standing on
-                    val from = pose.at
-                    val to = spotOn(ground).x
-                    val steps = abs(to - from.x) / (size * 0.3f)
-                    pose.face = if (to < from.x) -1f else 1f
-                    animate(0f, 1f, animationSpec = tween((steps * 120).toInt().coerceAtLeast(240), easing = LinearEasing)) { t, _ ->
-                        pose.stride = t * steps + 0.001f
-                        pose.at = Offset(from.x + (to - from.x) * t, from.y)
-                    }
-                    pose.stride = 0f
+            var move = nextMove(last)
+            // Travel needs something wide enough under its feet.
+            if (move in listOf(Move.WALK, Move.DASH, Move.MOONWALK, Move.ROLL, Move.BUNNY) && (ground == null || ground.width < size * 1.1f)) {
+                move = if (Random.nextBoolean()) Move.TRICK else Move.LEAP
+            }
+            last = move
+            when (move) {
+                Move.WALK -> go(spotOn(ground!!).x, 100) { t, steps, dir -> pose.face = dir; pose.stride = t * steps + 0.001f }
+                Move.DASH -> {
+                    go(spotOn(ground!!).x, 55) { t, steps, dir -> pose.face = dir; pose.stride = t * steps + 0.001f; pose.spin = 12f * dir }
+                    // Skids to a stop.
+                    over(300) { pose.spin = pose.face * (12f * (1f - it) - 14f * sin(it * 3.1416f)); pose.squash = sin(it * 3.1416f) * 0.6f }
                 }
-                roll < 8 -> {          // a big leap to anywhere else on Home, the dock often
-                    val at = pose.at
-                    val others = perches().filter { it != ground }
-                    val next = others.firstOrNull { it == dock() && Random.nextInt(10) < 4 } ?: others.randomOrNull()
-                    if (next != null) {
-                        val to = spotOn(next)
-                        val far = hypot(to.x - at.x, to.y - at.y) / view.height
-                        hop(to, size * 2.4f + abs(to.y - at.y) * 0.35f, 560 + (far * 420).toInt())
-                    }
+                Move.MOONWALK -> go(spotOn(ground!!).x, 170) { t, steps, dir -> pose.face = -dir; pose.stride = t * steps + 0.001f; pose.spin = -6f * dir }
+                Move.ROLL -> go(spotOn(ground!!).x, 120) { t, _, dir ->
+                    pose.spin = 360f * dir * t
+                    // Its corners are wider than it is tall: ride up on them.
+                    pose.lift = abs(sin(t * 6.2832f)) * 0.25f
+                    pose.shut = true
                 }
-                else -> {              // look around, blink, wave
-                    pose.face = -1f; delay(350); pose.face = 1f; delay(350); pose.face = 0f
-                    pose.shut = true; delay(130); pose.shut = false
-                    if (Random.nextBoolean()) animate(0f, 1f, animationSpec = tween(900, easing = LinearEasing)) { t, _ ->
-                        pose.wave = sin(t * 6f * 3.1416f)
-                    }
-                    pose.wave = 0f
+                Move.BUNNY -> go(spotOn(ground!!).x, 130) { t, steps, dir ->
+                    val beat = abs(sin(t * maxOf(2, (steps / 2f).toInt()) * 3.1416f))
+                    pose.face = dir
+                    pose.lift = beat * 0.5f
+                    pose.squash = (0.3f - beat) * 0.6f
+                }
+                Move.LEAP -> leap(0)
+                Move.FLIP -> leap(1)
+                Move.PARKOUR -> repeat(2 + Random.nextInt(2)) { leap(if (it == 1) 1 else 0); delay(70) }
+                Move.TRICK -> {
+                    val trick = Trick.entries.filter { it != lastTrick }.random()
+                    lastTrick = trick
+                    pose.perform(trick)
                 }
             }
-            delay(500L + Random.nextLong(2200))
+            pose.calm()
+            // A rest, cut short by a page change (after which the page needs a moment to settle).
+            if (withTimeoutOrNull(150L + Random.nextLong(900)) { pages().first() } != null) delay(250)
         }
-        pose.face = 0f
-        pose.shut = true
     }
 
     if (visible && (phase == Mascot.OUT || phase == Mascot.RETURNING)) {
         Canvas(Modifier.fillMaxSize().graphicsLayer {}) {
             val at = pose.at
             if (at != Offset.Unspecified) drawIntoCanvas {
+                val body = size * pose.scale
                 Pet.draw(
-                    view.context, it.nativeCanvas, at.x, at.y, size * pose.scale, pose.stride, pose.squash, pose.face,
-                    pose.shut, wave = pose.wave, spin = pose.spin, startled = pose.startled,
+                    view.context, it.nativeCanvas, at.x + pose.shift * body, at.y - pose.lift * body * Pet.ASPECT, body,
+                    pose.stride, pose.squash, pose.face, pose.shut, wave = pose.wave, spin = pose.spin, startled = pose.startled,
+                    happy = pose.happy, sit = pose.sit, raise = pose.raise, mark = pose.mark, markAge = pose.markAge,
                 )
             }
         }

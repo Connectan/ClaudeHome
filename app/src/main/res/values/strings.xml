@@ -227,5 +227,6 @@
     <string name="glyph_toy_sub">Checked once a second while the phone is unlocked and the screen is on</string>
     <string name="glyph_toy_locked">Needs DUMP and usage access, granted from a computer with adb</string>
     <string name="glyph_toy_manage">Open Glyph Toys</string>
+    <string name="island_fade">Fade-out time on screen off</string>
 </resources>
 

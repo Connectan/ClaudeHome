@@ -602,6 +602,7 @@ private fun LazyListScope.islandSection(s: LumenSettings, update: (((LumenSettin
             SliderRow(stringResource(R.string.island_y), s.islandY.toFloat(), -20f..40f, 0, { "${it.roundToInt()} dp" }) { v -> update { it.copy(islandY = v.roundToInt()) } }
             SliderRow(stringResource(R.string.island_w), s.islandWidth.toFloat(), 80f..220f, 0, { "${it.roundToInt()} dp" }) { v -> update { it.copy(islandWidth = v.roundToInt()) } }
             SliderRow(stringResource(R.string.island_h), s.islandHeight.toFloat(), 20f..48f, 0, { "${it.roundToInt()} dp" }) { v -> update { it.copy(islandHeight = v.roundToInt()) } }
+            SliderRow(stringResource(R.string.island_fade), s.islandFadeMs / 1000f, 0f..3f, 29, { "%.1f s".format(it) }) { v -> update { it.copy(islandFadeMs = (v * 10).roundToInt() * 100) } }
             ActionRow(stringResource(R.string.island_reset)) {
                 update { val d = LumenSettings(); it.copy(islandX = d.islandX, islandY = d.islandY, islandWidth = d.islandWidth, islandHeight = d.islandHeight) }
             }

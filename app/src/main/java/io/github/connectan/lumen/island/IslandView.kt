@@ -369,15 +369,18 @@ class IslandView(context: Context, private val isSheet: Boolean) : View(context)
     }
 
     /**
-     * The companion at home: it waves, blinks and steps on the spot at a few frames a second, which is
-     * all pixel art needs. Returns the width it takes.
+     * The companion at home: it waves, blinks, steps, smiles, sits and hails at a few frames a
+     * second, which is all pixel art needs. Returns the width it takes.
      */
     private fun drawPet(c: Canvas, alpha: Float): Float {
         val width = pill.height() * 0.68f / Pet.ASPECT
-        val tick = (android.os.SystemClock.uptimeMillis() / PET_FRAME_MS % 32).toInt()
-        val wave = if (tick in 4..9) (if (tick % 2 == 0) 1f else -0.4f) else 0f
-        val stride = if (tick in 16..23) (tick - 15) * 0.5f else 0f
-        val face = when (tick) { in 24..27 -> -1f; in 28..30 -> 1f; else -> 0f }
+        // Counted from when it got home, so the cycle starts at its beginning.
+        val tick = ((android.os.SystemClock.uptimeMillis() - cameIn) / PET_FRAME_MS % 64).toInt()
+        val wave = if (tick in 4..9 || tick in 40..45) (if (tick % 2 == 0) 1f else -0.4f) else 0f
+        val stride = if (tick in 16..23 || tick in 40..45) (tick % 8 + 1) * 0.5f else 0f
+        val face = when (tick) { in 24..27 -> -1f; in 28..30 -> 1f; in 56..58 -> 1f; in 59..61 -> -1f; else -> 0f }
+        val sit = if (tick in 48..54) 0.7f else 0f
+        val raise = if (tick in 56..61) (if (tick % 2 == 0) 1f else 0.6f) else 0f
         // Through the door: up from under the lower edge, or down out of it.
         val rest = pill.bottom - pill.height() * 0.16f
         val below = pill.bottom + width * Pet.ASPECT
@@ -391,7 +394,8 @@ class IslandView(context: Context, private val isSheet: Boolean) : View(context)
             else -> 0f
         }
         Pet.draw(context, c, box.left + 7 * d + width / 2f, rest + (below - rest) * away, width, stride = stride,
-            face = face, shut = tick == 12, alpha = alpha, wave = wave)
+            face = face, shut = tick == 12 || tick == 14 || tick in 51..52, alpha = alpha, wave = wave,
+            happy = tick in 4..11 || tick in 56..63, sit = sit, raise = raise)
         if (!animationsOff && appear.target == 1f) {
             if (coming < 1f || (mascot == Mascot.OUT && going < 1f)) postInvalidateOnAnimation() else postInvalidateDelayed(PET_FRAME_MS)
         }

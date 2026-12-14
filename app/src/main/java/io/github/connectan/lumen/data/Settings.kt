@@ -61,6 +61,8 @@ data class LumenSettings(
     val islandY: Int = 0,
     val islandWidth: Int = 118,
     val islandHeight: Int = 32,
+    /** How long the island takes to fade out when the screen goes off. */
+    val islandFadeMs: Int = 1000,
     // Drawer
     val drawerCols: Int = 4,
     val drawerSort: DrawerSort = DrawerSort.NAME,
@@ -103,6 +105,7 @@ data class LumenSettings(
         islandY = islandY.coerceIn(-20, 40),
         islandWidth = islandWidth.coerceIn(80, 220),
         islandHeight = islandHeight.coerceIn(20, 48),
+        islandFadeMs = islandFadeMs.coerceIn(0, 3000),
     )
 
     companion object {
@@ -152,6 +155,7 @@ class SettingsStore(ctx: Context) {
         val islandY = intPreferencesKey("island_y")
         val islandWidth = intPreferencesKey("island_w")
         val islandHeight = intPreferencesKey("island_h")
+        val islandFadeMs = intPreferencesKey("island_fade_ms")
         val drawerCols = intPreferencesKey("drawer_cols")
         val drawerSort = stringPreferencesKey("drawer_sort")
         val drawerKeyboard = booleanPreferencesKey("drawer_keyboard")
@@ -212,6 +216,7 @@ class SettingsStore(ctx: Context) {
             islandY = p[K.islandY] ?: d.islandY,
             islandWidth = p[K.islandWidth] ?: d.islandWidth,
             islandHeight = p[K.islandHeight] ?: d.islandHeight,
+            islandFadeMs = p[K.islandFadeMs] ?: d.islandFadeMs,
             drawerCols = p[K.drawerCols] ?: d.drawerCols,
             drawerSort = p.enum(K.drawerSort, d.drawerSort),
             drawerKeyboard = p[K.drawerKeyboard] ?: d.drawerKeyboard,
@@ -258,6 +263,7 @@ class SettingsStore(ctx: Context) {
         p[K.islandY] = s.islandY
         p[K.islandWidth] = s.islandWidth
         p[K.islandHeight] = s.islandHeight
+        p[K.islandFadeMs] = s.islandFadeMs
         p[K.drawerCols] = s.drawerCols
         p[K.drawerSort] = s.drawerSort.name
         p[K.drawerKeyboard] = s.drawerKeyboard

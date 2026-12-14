@@ -1,5 +1,6 @@
 package io.github.connectan.lumen.ui
 
+import io.github.connectan.lumen.mascot.perch
 import android.app.SearchManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -99,11 +100,14 @@ fun SideCardPage(
     ) {
         item(key = "date") { DateHeader(labelColor) }
         items(layout.sideCards, key = { it.key }) { card ->
-            when (card) {
-                is BuiltinCard -> when (card.kind) {
-                    BuiltinCard.CAMERA -> CameraCard(state, apps, spec)
+            // The mascot can stand on a card.
+            Box(Modifier.perch(state, "s${card.key}")) {
+                when (card) {
+                    is BuiltinCard -> when (card.kind) {
+                        BuiltinCard.CAMERA -> CameraCard(state, apps, spec)
+                    }
+                    is WidgetCard -> HostedWidget(state, card.widget, onSide = true, modifier = Modifier.fillMaxWidth().height(card.widget.heightDp.dp))
                 }
-                is WidgetCard -> HostedWidget(state, card.widget, onSide = true, modifier = Modifier.fillMaxWidth().height(card.widget.heightDp.dp))
             }
         }
         item(key = "actions") {
