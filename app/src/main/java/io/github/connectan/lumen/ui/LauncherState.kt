@@ -224,6 +224,8 @@ class LauncherState(
     var dockRect = Rect.Zero
     /** The camera card on the widget page, unclipped; far above the screen once scrolled out of the list. */
     var cameraCard by mutableStateOf<Rect?>(null)
+    /** The widget page's date line, the other place to stand there; reported like the card. */
+    var dateLine by mutableStateOf<Rect?>(null)
     /** Where the widget page's list begins: what scrolls above it is cut off. */
     var sideTop = 0f
     var removeRect = Rect.Zero

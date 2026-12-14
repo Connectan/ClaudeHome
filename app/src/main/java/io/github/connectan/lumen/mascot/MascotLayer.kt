@@ -49,11 +49,15 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
+/** What it can stand on over on the widget page. */
+enum class Footing { CAMERA, DATE }
+
 /** Where it is and how it stands; read only while drawing. */
 class Pose {
     var at by mutableStateOf(Offset.Unspecified)
     /** On the camera card: [at] is counted from the card's top left, so it scrolls along with it. */
-    var onCard by mutableStateOf(false)
+    var footing by mutableStateOf<Footing?>(null)
+    val onCard get() = footing != null
     /** It has been over on the widget page: it comes back to Home from above. */
     var away = false
     var scale by mutableStateOf(1f)
@@ -111,7 +115,7 @@ class PetControl {
     fun leaveCard() {
         if (!pose.onCard) return
         pose.at = screenAt()
-        pose.onCard = false
+        pose.footing = null
     }
 
     fun hit(p: Offset): Boolean {
@@ -190,10 +194,18 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
     val pose = pet.pose
     val density = LocalDensity.current
     val size = with(density) { 52.dp.toPx() }
+    /** How far below the list's top edge the date rests. */
+    val dateRoom = with(density) { 42.dp.toPx() }
     val view = LocalView.current
     pet.width = size
     pet.touchable = visible && phase == Mascot.OUT
-    pet.card = { state.cameraCard }
+    /** Where a footing of the widget page is now; null when there is no such thing. */
+    fun rectOf(footing: Footing): Rect? = when (footing) {
+        Footing.CAMERA -> state.cameraCard
+        // Its box has a little room above the letters.
+        Footing.DATE -> state.dateLine?.let { it.translate(0f, it.height * 0.12f) }
+    }
+    pet.card = { pose.footing?.let(::rectOf) }
     pet.listTop = { state.sideTop }
     pet.covered = { state.drawer.value > 0f }
     /**
@@ -229,18 +241,18 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
     fun pages() = snapshotFlow { state.pager?.currentPage }.drop(1)
 
     // Without this it would stay out with nowhere to be seen.
-    LaunchedEffect(enabled) { if (!enabled) { pose.at = Offset.Unspecified; pose.onCard = false; IslandBus.mascot = Mascot.AWAY } }
+    LaunchedEffect(enabled) { if (!enabled) { pose.at = Offset.Unspecified; pose.footing = null; IslandBus.mascot = Mascot.AWAY } }
 
     LaunchedEffect(phase, visible, pet.act, place) {
         if (phase == Mascot.AWAY || phase == Mascot.IN) {
-            pose.at = Offset.Unspecified; pose.onCard = false; pose.away = false; pose.calm(); pet.act = PetAct.WANDER
+            pose.at = Offset.Unspecified; pose.footing = null; pose.away = false; pose.calm(); pet.act = PetAct.WANDER
             return@LaunchedEffect
         }
         if (!visible) {
             // Nowhere to animate it (another layer is up, or sideways): put it straight back, so the island can fold.
             if (phase == Mascot.RETURNING) {
                 pose.at = Offset.Unspecified
-                pose.onCard = false
+                pose.footing = null
                 IslandBus.mascot = if (IslandBus.foldAfterReturn) Mascot.AWAY else Mascot.IN
                 IslandBus.foldAfterReturn = false
             }
@@ -269,8 +281,9 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
         /** The highest its feet may go: clear of the island and the status bar, not just touching them. */
         fun ceiling(): Float = screenTop() + height * 1.2f + dp(30f)
         fun perches(): List<Rect> {
-            val top = ceiling()
-            val footings = if (onSide) listOfNotNull(state.cameraCard) else state.perches.values + dock()
+            // The widget page's footings count as long as they are not scrolled away.
+            val top = if (onSide) state.sideTop else ceiling()
+            val footings = if (onSide) Footing.entries.mapNotNull(::rectOf) else state.perches.values + dock()
             return footings
                 .filter { it.width > 1f && it.center.x in 0f..view.width.toFloat() && it.top >= top }
         }
@@ -339,15 +352,52 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
             pose.squash = 0f
         }
 
-        /** The camera card's top edge, counted from the card itself. */
-        fun cardTop(): Rect? = state.cameraCard?.let { Rect(0f, 0f, it.width, 0f) }
+        /** The top edge of what it stands on here, counted from that thing itself. */
+        fun cardTop(): Rect? = pose.footing?.let(::rectOf)?.let { Rect(0f, 0f, it.width, 0f) }
+        fun inView(r: Rect) = r.top >= state.sideTop && r.top < view.height
 
-        /** Standing on the card, to be counted from it from now on. */
+        fun insetOn(r: Rect) = minOf(r.width / 2f, size / 2f)
+        fun along(r: Rect) = insetOn(r) + Random.nextFloat() * (r.width - 2 * insetOn(r)).coerceAtLeast(0f)
+
+        /** Standing on the footing under it, to be counted from that from now on. */
         fun settle() {
-            val card = state.cameraCard ?: return
-            val inset = minOf(card.width / 2f, size / 2f)
-            pose.at = Offset((pose.at.x - card.left).coerceIn(inset, card.width - inset), 0f)
-            pose.onCard = true
+            val (footing, rect) = Footing.entries.mapNotNull { f -> rectOf(f)?.let { f to it } }
+                .minByOrNull { abs(it.second.top - pose.at.y) } ?: return
+            pose.at = Offset((pose.at.x - rect.left).coerceIn(insetOn(rect), rect.width - insetOn(rect)), 0f)
+            pose.footing = footing
+        }
+
+        /** The other footing of this page, when it is there to be jumped to. */
+        fun elsewhere(): Footing? = Footing.entries.firstOrNull { it != pose.footing && rectOf(it)?.let(::inView) == true }
+
+        /** From the card to the date or back: crouch, an arc (sometimes turning over), and a soft landing. */
+        suspend fun crossTo(other: Footing) {
+            val to = rectOf(other) ?: return
+            val from = pet.screenAt()
+            val x = along(to)
+            pose.calm()
+            pose.face = if (to.left + x < from.x) -1f else 1f
+            over(160) { pose.squash = sin(it * 1.5708f) * 0.9f }
+            // Counted from where it is going, so both ends scroll along with the page.
+            pose.footing = other
+            val startX = from.x - to.left
+            val startY = from.y - to.top
+            pose.at = Offset(startX, startY)
+            val top = minOf(from.y, to.top)
+            val high = maxOf(dp(16f), minOf(dp(60f), top - ceiling())) + abs(startY) / 2f
+            val flip = if (Random.nextBoolean()) 360f * pose.face else 0f
+            pose.happy = true
+            over(600) {
+                pose.at = Offset(startX + (x - startX) * it, startY * (1f - it) - high * 4f * it * (1f - it))
+                pose.squash = -0.4f * abs(1f - 2f * it)
+                pose.spin = flip * it
+                pose.wave = 1f - it
+            }
+            pose.spin = 0f
+            pose.at = Offset(x, 0f)
+            over(260) { pose.squash = sin(it * 3.1416f) * 0.9f }
+            delay(200)
+            pose.calm()
         }
 
         /**
@@ -412,20 +462,24 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
 
         suspend fun springToCard() {
             var x = 0f
+            var chosen = Footing.DATE
             boing {
-                // The card reports itself once the page is there. Without a camera card it waits.
-                val card = snapshotFlow { state.cameraCard }.filterNotNull().first()
-                val inset = minOf(card.width / 2f, size / 2f)
-                x = inset + Random.nextFloat() * (card.width - 2 * inset).coerceAtLeast(0f)
+                // The page reports itself once it is there. The camera card first, the date when there is none
+                // (or only the date is in view).
+                snapshotFlow { state.cameraCard ?: state.dateLine }.filterNotNull().first()
+                val present = Footing.entries.filter { rectOf(it) != null }
+                chosen = present.firstOrNull { inView(rectOf(it)!!) } ?: present.first()
+                val start = rectOf(chosen)!!
+                x = along(start)
                 val aim: () -> Offset = {
-                    val now = state.cameraCard ?: card
-                    // Scrolled away above: it flies off after it, and is there when the card comes back.
+                    val now = rectOf(chosen) ?: start
+                    // Scrolled away above: it flies off after it, and is there when it comes back.
                     Offset(now.left + x, maxOf(now.top, -size))
                 }
                 aim
             }
             pose.at = Offset(x, 0f)
-            pose.onCard = true
+            pose.footing = chosen
             delay(250)
             pose.calm()
         }
@@ -447,7 +501,7 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
             val x = from + Random.nextFloat() * (to - from)
             val top = -height
             pose.calm()
-            pose.onCard = false
+            pose.footing = null
             pose.away = false
             pose.scale = 1f
             val gravity = dp(4200f)
@@ -480,7 +534,7 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
                     val now = withFrameNanos { it }
                     val dt = if (last == 0L) 0f else (now - last) / 1e9f
                     last = now
-                    val card = state.cameraCard ?: break
+                    val card = pet.card() ?: break
                     if (card.top < -view.height) break // the page is gone
                     var x = card.left + pose.at.x
                     if (x < size / 2f) {
@@ -497,7 +551,7 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
                     here = Offset(x, card.top)
                     if (card.right - x < size * 0.3f) break
                 }
-                pose.onCard = false
+                pose.footing = null
                 pose.at = here
             }
             pose.calm()
@@ -612,10 +666,11 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
         pose.calm()
         if (onSide) {
             pose.away = true
+            if (pose.footing?.let(::rectOf) == null && pose.onCard) { pose.footing = null; pose.at = Offset.Unspecified }
             if (!pose.onCard) springToCard() else pose.at = Offset(pose.at.x, 0f)
         } else if (place == Place.OFF) {
             val here = pet.screenAt()
-            val inSight = pose.away && here != Offset.Unspecified && here.y - height / 2f > state.sideTop && here.y < view.height
+            val inSight = pose.away && here != Offset.Unspecified && here.y > state.sideTop && here.y < view.height
             if (inSight) pushedOff() else if (pose.away) dropHome()
             pose.away = false
             place = Place.HOME
@@ -676,7 +731,9 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
             val ground = if (onSide) cardTop() else under(pose.at)
             var move = nextMove(last)
             // The card is all there is on the widget page: nowhere to leap to.
-            if (onSide && move in listOf(Move.LEAP, Move.FLIP, Move.PARKOUR)) move = Move.TRICK
+            val other = if (onSide) elsewhere() else null
+            // Here a leap goes between the card and the date; with only one of them, it does a trick.
+            if (onSide && other == null && move in listOf(Move.LEAP, Move.FLIP, Move.PARKOUR)) move = Move.TRICK
             // Travel needs something wide enough under its feet.
             if (move in listOf(Move.WALK, Move.DASH, Move.MOONWALK, Move.ROLL, Move.BUNNY) && (ground == null || ground.width < size * 1.1f)) {
                 move = if (onSide || Random.nextBoolean()) Move.TRICK else Move.LEAP
@@ -702,9 +759,9 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
                     pose.lift = beat * 0.5f
                     pose.squash = (0.3f - beat) * 0.6f
                 }
-                Move.LEAP -> leap(0)
-                Move.FLIP -> leap(1)
-                Move.PARKOUR -> repeat(2 + Random.nextInt(2)) { leap(if (it == 1) 1 else 0); delay(70) }
+                Move.LEAP -> if (other != null) crossTo(other) else leap(0)
+                Move.FLIP -> if (other != null) crossTo(other) else leap(1)
+                Move.PARKOUR -> if (other != null) crossTo(other) else repeat(2 + Random.nextInt(2)) { leap(if (it == 1) 1 else 0); delay(70) }
                 Move.TRICK -> {
                     val trick = Trick.entries.filter { it != lastTrick }.random()
                     lastTrick = trick
@@ -721,7 +778,13 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
         Canvas(Modifier.fillMaxSize().graphicsLayer {}) {
             val at = pet.screenAt()
             // On the card it is cut off where the card is, as it scrolls up.
-            if (at != Offset.Unspecified) clipRect(top = if (pose.onCard) state.sideTop else 0f) { drawIntoCanvas {
+            if (at != Offset.Unspecified) clipRect(top = when (pose.footing) {
+                null -> 0f
+                Footing.CAMERA -> state.sideTop
+                // The date is at the very top of the list, so standing on it reaches above that edge.
+                // The room it has there closes up as the date is scrolled away, so they go out of sight together.
+                Footing.DATE -> state.sideTop - size * (((state.dateLine?.top ?: state.sideTop) - state.sideTop) / dateRoom).coerceIn(0f, 1f)
+            }) { drawIntoCanvas {
                 val body = size * pose.scale
                 Pet.draw(
                     view.context, it.nativeCanvas, at.x + pose.shift * body, at.y - pose.lift * body * Pet.ASPECT, body,

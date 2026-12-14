@@ -1,5 +1,7 @@
 package io.github.connectan.lumen.ui
 
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.positionInRoot
@@ -64,6 +66,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -96,12 +99,18 @@ fun SideCardPage(
     labelColor: Color,
 ) {
     val colors = LocalColors.current
+    // Removed, not just scrolled away: nothing to stand on there any more.
+    SideEffect { if (layout.sideCards.none { it is BuiltinCard && it.kind == BuiltinCard.CAMERA }) state.cameraCard = null }
     LazyColumn(
         Modifier.fillMaxSize().onGloballyPositioned { state.sideTop = it.positionInRoot().y },
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "date") { DateHeader(labelColor) }
+        item(key = "date") {
+            DisposableEffect(Unit) { onDispose { state.dateLine = state.dateLine?.translate(0f, -100_000f) } }
+            // Headroom for the companion, which stands on the date.
+            DateHeader(labelColor, room = if (settings.mascot && settings.island) 30.dp else 0.dp) { state.dateLine = Rect(it.positionInRoot(), it.size.toSize()) }
+        }
         items(layout.sideCards, key = { it.key }) { card ->
             when (card) {
                 is BuiltinCard -> when (card.kind) {
@@ -124,7 +133,7 @@ fun SideCardPage(
 }
 
 @Composable
-private fun DateHeader(labelColor: Color) {
+private fun DateHeader(labelColor: Color, room: Dp, onPlaced: (LayoutCoordinates) -> Unit) {
     val locale = Locale.getDefault()
     val text = remember(locale) {
         DateFormat.format(DateFormat.getBestDateTimePattern(locale, "MMMMdEEEE"), Date()).toString()
@@ -132,7 +141,7 @@ private fun DateHeader(labelColor: Color) {
     BasicText(
         text,
         style = TextStyle(color = labelColor, fontSize = 26.sp, fontWeight = FontWeight.Medium),
-        modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 6.dp, top = 8.dp + room, bottom = 4.dp).onGloballyPositioned(onPlaced),
     )
 }
 
