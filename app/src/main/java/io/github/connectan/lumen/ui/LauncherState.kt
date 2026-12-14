@@ -222,6 +222,10 @@ class LauncherState(
     /** Tops the companion can stand on, as icons and widgets report them (root coordinates). */
     val perches = HashMap<String, Rect>()
     var dockRect = Rect.Zero
+    /** The camera card on the widget page, unclipped; far above the screen once scrolled out of the list. */
+    var cameraCard by mutableStateOf<Rect?>(null)
+    /** Where the widget page's list begins: what scrolls above it is cut off. */
+    var sideTop = 0f
     var removeRect = Rect.Zero
     /** Window zones; Rect.Zero while they are not shown. */
     var splitZoneRect = Rect.Zero

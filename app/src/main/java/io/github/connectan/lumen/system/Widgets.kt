@@ -93,18 +93,21 @@ class LumenWidgetView(context: Context) : AppWidgetHostView(context) {
 
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         track(ev)
-        return fired || super.onTouchEvent(ev)
+        // Taken even where the widget has nothing to press: otherwise nothing more of this finger is
+        // heard (that it moved, lifted, or the page took it), and every touch ends up a long press.
+        return fired || super.onTouchEvent(ev) || onLongPress != null
     }
 
     private fun track(ev: MotionEvent) {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 fired = false
-                downX = ev.x; downY = ev.y
+                downX = ev.rawX; downY = ev.rawY
                 handler.removeCallbacks(check)
                 if (onLongPress != null) handler.postDelayed(check, ViewConfiguration.getLongPressTimeout().toLong())
             }
-            MotionEvent.ACTION_MOVE -> if (hypot(ev.x - downX, ev.y - downY) > slop) handler.removeCallbacks(check)
+            // On the screen, not in the view: a page being swiped carries the view along with the finger.
+            MotionEvent.ACTION_MOVE -> if (hypot(ev.rawX - downX, ev.rawY - downY) > slop) handler.removeCallbacks(check)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(check)
         }
     }

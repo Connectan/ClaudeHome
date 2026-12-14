@@ -1,5 +1,7 @@
 package io.github.connectan.lumen.mascot
 
+import androidx.compose.ui.graphics.drawscope.clipRect
+import kotlinx.coroutines.flow.filterNotNull
 import android.content.res.Configuration
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
@@ -44,11 +46,16 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** Where it is and how it stands; read only while drawing. */
 class Pose {
     var at by mutableStateOf(Offset.Unspecified)
+    /** On the camera card: [at] is counted from the card's top left, so it scrolls along with it. */
+    var onCard by mutableStateOf(false)
+    /** It has been over on the widget page: it comes back to Home from above. */
+    var away = false
     var scale by mutableStateOf(1f)
     var stride by mutableStateOf(0f)
     var squash by mutableStateOf(0f)
@@ -74,6 +81,9 @@ class Pose {
 
 enum class PetAct { WANDER, TAPPED, HELD, THROWN }
 
+/** Where it has to stand: Home's own things, the widget page's card, or between the two. */
+private enum class Place { HOME, CARD, OFF }
+
 /** The companion's state shared between its drawing and the finger. */
 class PetControl {
     val pose = Pose()
@@ -84,10 +94,29 @@ class PetControl {
     var velocity = Offset.Zero
     /** Where it stood when it was picked up: it goes back there. */
     var pickedUp = Offset.Unspecified
+    /** Where the camera card is, and where the list it scrolls in begins. */
+    var card: () -> Rect? = { null }
+    var listTop: () -> Float = { 0f }
+    /** Something lies over Home (the app drawer): it goes on living behind it, out of reach. */
+    var covered: () -> Boolean = { false }
+
+    /** [Pose.at] on the screen. */
+    fun screenAt(): Offset {
+        val at = pose.at
+        if (!pose.onCard || at == Offset.Unspecified) return at
+        return at + (card()?.topLeft ?: Offset(0f, -100_000f))
+    }
+
+    /** Off the card, staying where it is on the screen. */
+    fun leaveCard() {
+        if (!pose.onCard) return
+        pose.at = screenAt()
+        pose.onCard = false
+    }
 
     fun hit(p: Offset): Boolean {
-        val at = pose.at
-        if (!touchable || at == Offset.Unspecified) return false
+        val at = screenAt()
+        if (!touchable || covered() || at == Offset.Unspecified || (pose.onCard && at.y <= listTop())) return false
         val h = width * Pet.ASPECT
         val slack = width * 0.2f
         return p.x in (at.x - width / 2 - slack)..(at.x + width / 2 + slack) && p.y in (at.y - h - slack)..(at.y + slack / 4)
@@ -113,7 +142,8 @@ fun Modifier.petTouch(pet: PetControl): Modifier = pointerInput(pet) {
             if (!change.pressed) break
             if (!held && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
                 held = true
-                pet.pickedUp = pet.pose.at
+                pet.pickedUp = pet.screenAt()
+                pet.leaveCard()
                 pet.act = PetAct.HELD
             }
             if (held) pet.pose.at = change.position + Offset(0f, pet.width * Pet.ASPECT * 0.6f)
@@ -155,7 +185,7 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
     val phase = IslandBus.mascot
     val front = IslandBus.home
     val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
-    val visible = enabled && front && portrait && state.screen == Screen.HOME && state.drawer.value == 0f &&
+    val visible = enabled && front && portrait && state.screen == Screen.HOME &&
         state.folder == null && !state.recents && !state.homeMenu && state.menu == null && !state.editMode
     val pose = pet.pose
     val density = LocalDensity.current
@@ -163,21 +193,54 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
     val view = LocalView.current
     pet.width = size
     pet.touchable = visible && phase == Mascot.OUT
+    pet.card = { state.cameraCard }
+    pet.listTop = { state.sideTop }
+    pet.covered = { state.drawer.value > 0f }
+    /**
+     * Which footing it has. CARD: the widget page, where it lives on the camera card only (from the
+     * moment a swipe sets off towards it). OFF: that page is sliding away under it, until it has got
+     * down to Home by itself.
+     */
+    var place by remember { mutableStateOf(if (state.currentHomePage < 0) Place.CARD else Place.HOME) }
+    val pager = state.pager
+    LaunchedEffect(pager, state.sideOffset) {
+        if (pager == null) return@LaunchedEffect
+        // Whether the widget page has come all the way in: only then can it be said to be leaving.
+        var arrived = place == Place.CARD
+        snapshotFlow { pager.currentPage + pager.currentPageOffsetFraction }.collect { at ->
+            val home = state.sideOffset.toFloat()
+            // Two panes: the side card can show beside Home, which is not leaving it.
+            if (home == 0f || state.panesShown > 1) {
+                place = if (home != 0f && state.currentHomePage < 0) Place.CARD else Place.HOME
+                return@collect
+            }
+            if (at <= home - 0.97f) arrived = true
+            val before = place
+            place = when (before) {
+                Place.HOME -> if (at < home - 0.12f) Place.CARD else before
+                Place.CARD -> if ((arrived && at > home - 0.94f) || at > home - 0.08f) Place.OFF else before
+                Place.OFF -> if (at < home - 0.98f) Place.CARD else before
+            }
+            if (place != Place.CARD || before == Place.HOME) arrived = false
+        }
+    }
+    val onSide = place == Place.CARD
     /** The page shown: what it stands on goes away when this changes. */
     fun pages() = snapshotFlow { state.pager?.currentPage }.drop(1)
 
     // Without this it would stay out with nowhere to be seen.
-    LaunchedEffect(enabled) { if (!enabled) { pose.at = Offset.Unspecified; IslandBus.mascot = Mascot.AWAY } }
+    LaunchedEffect(enabled) { if (!enabled) { pose.at = Offset.Unspecified; pose.onCard = false; IslandBus.mascot = Mascot.AWAY } }
 
-    LaunchedEffect(phase, visible, pet.act) {
+    LaunchedEffect(phase, visible, pet.act, place) {
         if (phase == Mascot.AWAY || phase == Mascot.IN) {
-            pose.at = Offset.Unspecified; pose.calm(); pet.act = PetAct.WANDER
+            pose.at = Offset.Unspecified; pose.onCard = false; pose.away = false; pose.calm(); pet.act = PetAct.WANDER
             return@LaunchedEffect
         }
         if (!visible) {
             // Nowhere to animate it (another layer is up, or sideways): put it straight back, so the island can fold.
             if (phase == Mascot.RETURNING) {
                 pose.at = Offset.Unspecified
+                pose.onCard = false
                 IslandBus.mascot = if (IslandBus.foldAfterReturn) Mascot.AWAY else Mascot.IN
                 IslandBus.foldAfterReturn = false
             }
@@ -201,13 +264,14 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
         }
         /** The dock's top edge, without its rounded ends. On the widget page the dock is faded away. */
         fun dock(): Rect = state.dockRect.let {
-            if (it.isEmpty || state.currentHomePage < 0) Rect.Zero else it.deflate(dp(14f)).copy(top = it.top)
+            if (it.isEmpty || onSide) Rect.Zero else it.deflate(dp(14f)).copy(top = it.top)
         }
         /** The highest its feet may go: clear of the island and the status bar, not just touching them. */
         fun ceiling(): Float = screenTop() + height * 1.2f + dp(30f)
         fun perches(): List<Rect> {
             val top = ceiling()
-            return (state.perches.values + dock())
+            val footings = if (onSide) listOfNotNull(state.cameraCard) else state.perches.values + dock()
+            return footings
                 .filter { it.width > 1f && it.center.x in 0f..view.width.toFloat() && it.top >= top }
         }
         fun under(p: Offset) = perches().firstOrNull { abs(it.top - p.y) < dp(3f) && p.x >= it.left && p.x <= it.right }
@@ -275,8 +339,196 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
             pose.squash = 0f
         }
 
+        /** The camera card's top edge, counted from the card itself. */
+        fun cardTop(): Rect? = state.cameraCard?.let { Rect(0f, 0f, it.width, 0f) }
+
+        /** Standing on the card, to be counted from it from now on. */
+        fun settle() {
+            val card = state.cameraCard ?: return
+            val inset = minOf(card.width / 2f, size / 2f)
+            pose.at = Offset((pose.at.x - card.left).coerceIn(inset, card.width - inset), 0f)
+            pose.onCard = true
+        }
+
+        /**
+         * From one page's footing to the other's in one piece: it drops under its own weight to the
+         * foot of the screen, crouches there while the page arrives, and springs up in an arc onto
+         * [target] (on the screen, followed while it flies).
+         */
+        suspend fun boing(target: suspend () -> (() -> Offset)?) {
+            pet.leaveCard()
+            pose.calm()
+            val out = pose.at == Offset.Unspecified
+            val from = if (out) door() else pose.at
+            val small = if (out) inHouse else 1f
+            pose.at = from
+            pose.scale = small
+            val gravity = dp(4200f)
+            val floor = view.height - dp(28f)
+            if (from.y < floor) {
+                // A small start upwards, as it feels the ground go.
+                val v0 = if (from.y > 0f) -dp(480f) else 0f
+                val time = (-v0 + sqrt(v0 * v0 + 2f * gravity * (floor - from.y))) / gravity
+                pose.startled = true
+                over((time * 1000).toInt()) {
+                    val t = it * time
+                    pose.at = Offset(from.x, from.y + v0 * t + gravity * t * t / 2f)
+                    val speed = v0 + gravity * t
+                    pose.squash = -0.35f * (abs(speed) / (v0 + gravity * time))
+                    pose.wave = minOf(1f, it * 3f)
+                    pose.scale = small + (1f - small) * minOf(1f, it * 2f)
+                }
+            }
+            pose.calm()
+            pose.scale = 1f
+            val foot = Offset(from.x.coerceIn(size / 2f, view.width - size / 2f), floor)
+            pose.at = foot
+            // Lands, and gathers itself while the page comes to rest.
+            over(130) { pose.squash = sin(it * 1.5708f) }
+            pose.shut = true
+            snapshotFlow { state.pager?.isScrollInProgress == true }.first { !it }
+            delay(140)
+            val aim = target() ?: return
+            val goal = aim()
+            val top = minOf(goal.y - dp(24f), maxOf(goal.y - dp(90f), ceiling()))
+            val up = sqrt(2f * (floor - top) / gravity)
+            val down = sqrt(2f * (goal.y - top) / gravity)
+            pose.shut = false
+            pose.happy = true
+            pose.face = if (goal.x < foot.x) -1f else 1f
+            over(((up + down) * 1000).toInt()) {
+                val t = it * (up + down)
+                val moved = aim() - goal
+                pose.at = Offset(foot.x + (goal.x - foot.x) * it, top + gravity * (t - up) * (t - up) / 2f) + moved * it
+                // Long while fast, round again at the top.
+                pose.squash = -0.6f * abs(t - up) / up
+                pose.wave = 1f - it
+            }
+            pose.face = 0f
+            pose.wave = 0f
+            pose.at = aim()
+            over(320) { pose.squash = sin(it * 6.2832f) * (1f - it) * 0.9f }
+        }
+
+        suspend fun springToCard() {
+            var x = 0f
+            boing {
+                // The card reports itself once the page is there. Without a camera card it waits.
+                val card = snapshotFlow { state.cameraCard }.filterNotNull().first()
+                val inset = minOf(card.width / 2f, size / 2f)
+                x = inset + Random.nextFloat() * (card.width - 2 * inset).coerceAtLeast(0f)
+                val aim: () -> Offset = {
+                    val now = state.cameraCard ?: card
+                    // Scrolled away above: it flies off after it, and is there when the card comes back.
+                    Offset(now.left + x, maxOf(now.top, -size))
+                }
+                aim
+            }
+            pose.at = Offset(x, 0f)
+            pose.onCard = true
+            delay(250)
+            pose.calm()
+        }
+
+        /**
+         * Back on Home: down from the top of the screen onto the dock, beside the island rather than
+         * behind it. Wherever it was on the widget page (scrolled far off, even) does not matter.
+         */
+        suspend fun dropHome() {
+            // Still riding the card out until the page is in place; caught mid-air, it is out of sight.
+            if (!pose.onCard) pose.at = Offset.Unspecified
+            snapshotFlow { state.pager?.isScrollInProgress == true }.first { !it }
+            delay(120)
+            val ground = dock().takeIf { !it.isEmpty } ?: perches().maxByOrNull { it.top } ?: return
+            val half = size / 2f
+            val beside = listOf(ground.left + half to IslandBus.pill.left - half, IslandBus.pill.right + half to ground.right - half)
+                .filter { (from, to) -> to >= from }
+            val (from, to) = beside.randomOrNull() ?: (ground.left + half to maxOf(ground.left + half, ground.right - half))
+            val x = from + Random.nextFloat() * (to - from)
+            val top = -height
+            pose.calm()
+            pose.onCard = false
+            pose.away = false
+            pose.scale = 1f
+            val gravity = dp(4200f)
+            val time = sqrt(2f * (ground.top - top) / gravity)
+            pose.at = Offset(x, top)
+            pose.startled = true
+            over((time * 1000).toInt()) {
+                pose.at = Offset(x, top + (ground.top - top) * it * it)
+                pose.squash = -0.35f * it
+                pose.wave = 1f
+            }
+            pose.calm()
+            pose.happy = true
+            // One small bounce, then it settles.
+            over(260) { pose.squash = sin(it * 3.1416f) * 0.9f }
+            over(220) { pose.lift = sin(it * 3.1416f) * 0.35f }
+            over(140) { pose.squash = sin(it * 3.1416f) * 0.35f }
+            delay(200)
+            pose.calm()
+        }
+
+        /** It was in sight on the card: the edge of the screen shoves it along until there is no card left. */
+        suspend fun pushedOff() {
+            var here = pet.screenAt()
+            if (pose.onCard) {
+                pose.at = Offset(pose.at.x, 0f)
+                var last = 0L
+                var steps = 0f
+                while (true) {
+                    val now = withFrameNanos { it }
+                    val dt = if (last == 0L) 0f else (now - last) / 1e9f
+                    last = now
+                    val card = state.cameraCard ?: break
+                    if (card.top < -view.height) break // the page is gone
+                    var x = card.left + pose.at.x
+                    if (x < size / 2f) {
+                        // Against the edge: it digs its heels in and is carried along the card.
+                        x = size / 2f
+                        pose.at = Offset(x - card.left, 0f)
+                        steps += dt * 14f
+                        pose.stride = steps
+                        pose.startled = true
+                        pose.face = -1f
+                        pose.spin = 11f
+                        pose.squash = 0.2f
+                    }
+                    here = Offset(x, card.top)
+                    if (card.right - x < size * 0.3f) break
+                }
+                pose.onCard = false
+                pose.at = here
+            }
+            pose.calm()
+            pose.scale = 1f
+            val ground = dock().takeIf { !it.isEmpty } ?: return
+            val from = pose.at
+            // Knocked a little away from the edge as it goes over.
+            val x = (from.x + dp(70f)).coerceIn(ground.left + size / 2f, ground.right - size / 2f)
+            val gravity = dp(3600f)
+            val v0 = -dp(420f)
+            val time = (-v0 + sqrt(v0 * v0 + 2f * gravity * maxOf(0f, ground.top - from.y))) / gravity
+            pose.startled = true
+            over((time * 1000).toInt()) {
+                val t = it * time
+                pose.at = Offset(from.x + (x - from.x) * it, from.y + v0 * t + gravity * t * t / 2f)
+                pose.spin = 24f * sin(it * 6.2832f)
+                pose.wave = sin(it * 25f)
+            }
+            pose.calm()
+            over(280) { pose.squash = sin(it * 3.1416f) * 1f }
+            // Shakes it off.
+            pose.shut = true
+            over(420) { pose.shift = sin(it * 6f * 3.1416f) * 0.07f * (1f - it) }
+            pose.calm()
+        }
+
         if (phase == Mascot.RETURNING) {
             pet.act = PetAct.WANDER
+            pet.leaveCard()
+            // Nothing to fly from if the card carried it off the screen.
+            if (pose.at != Offset.Unspecified && pose.at.y < 0f) pose.at = Offset.Unspecified
             if (pose.at != Offset.Unspecified) {
                 // Straight up into the door from below, slowing as it arrives: it never passes behind the island.
                 val from = pose.at
@@ -318,13 +570,16 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
             PetAct.THROWN -> {
                 pose.calm()
                 fall(pet.velocity)
+                if (onSide) {
+                    if (under(pose.at) != null) settle() else springToCard()
+                }
                 // Dizzy for a moment, then back to where it was picked up.
                 pose.shut = true
                 repeat(4) { pose.face = if (it % 2 == 0) -1f else 1f; pose.spin = pose.face * 9f; delay(130) }
                 pose.calm()
                 delay(150)
                 val home = pet.pickedUp
-                if (home != Offset.Unspecified && under(home) != null) hop(home, size * 1.6f, 640)
+                if (!onSide && home != Offset.Unspecified && under(home) != null) hop(home, size * 1.6f, 640)
                 pet.pickedUp = Offset.Unspecified
                 pet.act = PetAct.WANDER
                 return@LaunchedEffect
@@ -332,9 +587,9 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
             PetAct.TAPPED -> {
                 pose.calm()
                 // Caught in the air: it lands first.
-                if (under(pose.at) == null) fall(Offset.Zero)
-                // A different answer each time.
-                when (Random.nextInt(4)) {
+                if (onSide) { if (!pose.onCard) springToCard() } else if (under(pose.at) == null) fall(Offset.Zero)
+                // A different answer each time. A jump needs the screen's own footing, not the card's.
+                when (if (onSide) 1 + Random.nextInt(3) else Random.nextInt(4)) {
                     0 -> {
                         pose.startled = true
                         hop(pose.at, size * 0.9f, 360)
@@ -355,6 +610,17 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
         }
 
         pose.calm()
+        if (onSide) {
+            pose.away = true
+            if (!pose.onCard) springToCard() else pose.at = Offset(pose.at.x, 0f)
+        } else if (place == Place.OFF) {
+            val here = pet.screenAt()
+            val inSight = pose.away && here != Offset.Unspecified && here.y - height / 2f > state.sideTop && here.y < view.height
+            if (inSight) pushedOff() else if (pose.away) dropHome()
+            pose.away = false
+            place = Place.HOME
+            return@LaunchedEffect
+        } else if (pose.away) dropHome()
         if (pose.at == Offset.Unspecified) {
             // Out of the door: a drop, so it is never behind the island.
             delay(200)
@@ -406,12 +672,14 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
                 delay(250)
                 moves = 0
             }
-            if (under(pose.at) == null) { fall(Offset.Zero); delay(400) }
-            val ground = under(pose.at)
+            if (!onSide && under(pose.at) == null) { fall(Offset.Zero); delay(400) }
+            val ground = if (onSide) cardTop() else under(pose.at)
             var move = nextMove(last)
+            // The card is all there is on the widget page: nowhere to leap to.
+            if (onSide && move in listOf(Move.LEAP, Move.FLIP, Move.PARKOUR)) move = Move.TRICK
             // Travel needs something wide enough under its feet.
             if (move in listOf(Move.WALK, Move.DASH, Move.MOONWALK, Move.ROLL, Move.BUNNY) && (ground == null || ground.width < size * 1.1f)) {
-                move = if (Random.nextBoolean()) Move.TRICK else Move.LEAP
+                move = if (onSide || Random.nextBoolean()) Move.TRICK else Move.LEAP
             }
             last = move
             when (move) {
@@ -451,15 +719,16 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
 
     if (visible && (phase == Mascot.OUT || phase == Mascot.RETURNING)) {
         Canvas(Modifier.fillMaxSize().graphicsLayer {}) {
-            val at = pose.at
-            if (at != Offset.Unspecified) drawIntoCanvas {
+            val at = pet.screenAt()
+            // On the card it is cut off where the card is, as it scrolls up.
+            if (at != Offset.Unspecified) clipRect(top = if (pose.onCard) state.sideTop else 0f) { drawIntoCanvas {
                 val body = size * pose.scale
                 Pet.draw(
                     view.context, it.nativeCanvas, at.x + pose.shift * body, at.y - pose.lift * body * Pet.ASPECT, body,
                     pose.stride, pose.squash, pose.face, pose.shut, wave = pose.wave, spin = pose.spin, startled = pose.startled,
                     happy = pose.happy, sit = pose.sit, raise = pose.raise, mark = pose.mark, markAge = pose.markAge,
                 )
-            }
+            } }
         }
     }
 }

@@ -1,6 +1,9 @@
 package io.github.connectan.lumen.ui
 
-import io.github.connectan.lumen.mascot.perch
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import android.app.SearchManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -94,20 +97,21 @@ fun SideCardPage(
 ) {
     val colors = LocalColors.current
     LazyColumn(
-        Modifier.fillMaxSize(),
+        Modifier.fillMaxSize().onGloballyPositioned { state.sideTop = it.positionInRoot().y },
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "date") { DateHeader(labelColor) }
         items(layout.sideCards, key = { it.key }) { card ->
-            // The mascot can stand on a card.
-            Box(Modifier.perch(state, "s${card.key}")) {
-                when (card) {
-                    is BuiltinCard -> when (card.kind) {
-                        BuiltinCard.CAMERA -> CameraCard(state, apps, spec)
+            when (card) {
+                is BuiltinCard -> when (card.kind) {
+                    // The mascot stands on this card, and on nothing else on this page.
+                    BuiltinCard.CAMERA -> Box(Modifier.onGloballyPositioned { state.cameraCard = Rect(it.positionInRoot(), it.size.toSize()) }) {
+                        DisposableEffect(Unit) { onDispose { state.cameraCard = state.cameraCard?.translate(0f, -100_000f) } }
+                        CameraCard(state, apps, spec)
                     }
-                    is WidgetCard -> HostedWidget(state, card.widget, onSide = true, modifier = Modifier.fillMaxWidth().height(card.widget.heightDp.dp))
                 }
+                is WidgetCard -> HostedWidget(state, card.widget, onSide = true, modifier = Modifier.fillMaxWidth().height(card.widget.heightDp.dp))
             }
         }
         item(key = "actions") {

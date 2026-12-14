@@ -177,8 +177,8 @@ fun LauncherRoot(state: LauncherState, settings: LumenSettings, wallpaperDarkTex
             ),
         ) {
             HomeScreen(state, settings, apps, panes, panesShown, layout, preview, pager, spec, labelColor)
+            MascotLayer(state, settings.mascot && settings.island, pet)
         }
-        MascotLayer(state, settings.mascot && settings.island, pet)
         if (drawerShown) Drawer(state, settings, apps, spec, blurOn)
 
         val open = state.folder
