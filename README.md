@@ -1,6 +1,6 @@
 # Lumen（Claude Home 省電力版）
 
-**省電力を最優先**にした Android ランチャーです（パッケージ `io.github.connectan.lumen`）。**作成途中**です。
+**省電力を最優先**にした Android ランチャーです（パッケージ `io.github.connectan.lumen`）。
 
 ## 方針
 - Google Play Services / Firebase / 広告 / 解析 SDK なし。INTERNET 権限なし
@@ -28,7 +28,7 @@
 
 ## マスコットと壁紙
 
-- マスコット（利用者が用意した画像 `assets/pet.png` を部品に分けて動かす、`mascot/`）は設定のスカイライトでオンにする（初期値オフ）。ホームが前面の時だけ存在し、タッチは素通しする
+- このランチャーにはClawdを同憂しており、Clawdは設定のスカイライトでオンにする（初期値オフ）ことができる。
 - 同梱の壁紙は `assets/wallpapers/`（`ui/Wallpapers.kt`）
 
 ## 構成
@@ -55,7 +55,7 @@ gradlew assembleRelease
 
 ビルド: `./gradlew assembleLocalStandardRelease assembleLocalNothingRelease`
 
-Nothing版の Glyph Toy 表示には、adb で次の付与が必要です。
+Nothing版の Glyph Toy 表示には、adb で次の付与が必要となる場合があります。
 
 ```bash
 adb shell pm grant io.github.connectan.lumen.nothing android.permission.DUMP
