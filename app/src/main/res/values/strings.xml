@@ -228,5 +228,10 @@
     <string name="glyph_toy_locked">Needs DUMP and usage access, granted from a computer with adb</string>
     <string name="glyph_toy_manage">Open Glyph Toys</string>
     <string name="island_fade">Fade-out time on screen off</string>
+
+    <!-- Language -->
+    <string name="sec_language">Language</string>
+    <string name="sec_language_sum">Change the app language</string>
+    <string name="language_system">System default</string>
 </resources>
 

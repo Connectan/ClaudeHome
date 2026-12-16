@@ -18,7 +18,7 @@ android {
         targetSdk = 34
         versionCode = 13
         versionName = "Beta3.0(Open1.0)"
-        resourceConfigurations += listOf("en", "ja")
+        resourceConfigurations += listOf("en", "ja", "zh-rCN", "zh-rTW", "ko", "es", "fr", "de", "pt-rBR", "ru")
     }
 
     // Two builds of the same app, differing only in where "recent apps" come from.

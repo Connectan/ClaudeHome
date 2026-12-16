@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Claude Home</string>
+    <string name="settings_entry">Configurações do Claude Home</string>
+    <string name="folder_default">Pasta</string>
+    <string name="search_hint">Pesquisar apps</string>
+    <string name="no_results">Nenhum app encontrado</string>
+    <string name="loading">Carregando…</string>
+    <string name="back">Voltar</string>
+    <string name="open">Abrir</string>
+    <string name="remove">Remover</string>
+    <string name="reset">Redefinir</string>
+    <string name="auto">Automático</string>
+    <string name="white">Branco</string>
+    <string name="black">Preto</string>
+
+    <!-- Home -->
+    <string name="edit_done">Concluir</string>
+    <string name="edit_settings">Configurações</string>
+    <string name="edit_home">Editar tela inicial</string>
+    <string name="home_settings">Configurações</string>
+    <string name="wallpaper">Papel de parede</string>
+    <string name="widgets">Widgets</string>
+    <string name="remove_from_home">Remover da tela inicial</string>
+    <string name="add_to_home">Adicionar à tela inicial</string>
+    <string name="hide_app">Ocultar da lista de apps</string>
+    <string name="app_info">Informações do app</string>
+    <string name="uninstall">Desinstalar</string>
+    <string name="open_folder">Abrir</string>
+    <string name="already_on_home">Já está na tela inicial</string>
+    <string name="launch_failed">Não foi possível abrir</string>
+
+    <!-- Widgets -->
+    <string name="widget">Widget</string>
+    <string name="add_widget">Adicionar widget</string>
+    <string name="add_widget_home">Adicionar um widget à tela inicial</string>
+    <string name="add_widget_side">Adicionar um widget ao cartão lateral</string>
+    <string name="widget_unavailable">Este widget não está mais disponível</string>
+    <string name="widget_size">Tamanho</string>
+    <string name="rows_n">%1$d linhas</string>
+    <string name="move_up">Mover para cima</string>
+    <string name="move_down">Mover para baixo</string>
+    <string name="widget_settings">Configurações do widget</string>
+
+    <!-- Side card -->
+    <string name="edit_cards">Editar cartões</string>
+    <string name="card_music">Música</string>
+    <string name="card_camera">Câmera</string>
+    <string name="no_music_app">Nenhum app de música</string>
+    <string name="playing">Tocando</string>
+    <string name="not_playing">Não está tocando</string>
+
+    <!-- Settings hub -->
+    <string name="settings_title">Configurações do Claude Home</string>
+    <string name="set_default_title">Definir como app de início padrão</string>
+    <string name="set_default_sub">O Claude Home ainda não é o seu launcher</string>
+    <string name="sec_home">Tela inicial</string>
+    <string name="sec_home_sum">Grade, dock, rótulos, pontos de página</string>
+    <string name="sec_icons">Ícones</string>
+    <string name="sec_icons_sum">Forma, arredondamento, tamanho, ícones temáticos</string>
+    <string name="sec_drawer">Gaveta de apps</string>
+    <string name="sec_drawer_sum">Colunas, ordem, teclado</string>
+    <string name="sec_side">Cartão lateral</string>
+    <string name="sec_side_sum">Câmera, widgets, ordem</string>
+    <string name="sec_gestures">Gestos</string>
+    <string name="sec_gestures_sum">Deslizar para cima/baixo, toque duplo, zonas de janela</string>
+    <string name="sec_theme">Tema e papel de parede</string>
+    <string name="sec_theme_sum">Claro / escuro / preto, cor de destaque, vidro</string>
+    <string name="sec_motion">Movimento</string>
+    <string name="sec_motion_sum">Velocidade, reduzir movimento</string>
+    <string name="sec_hidden">Apps ocultos</string>
+    <string name="sec_hidden_sum">Escolha os apps a ocultar da lista</string>
+    <string name="sec_backup">Backup</string>
+    <string name="sec_backup_sum">Exportar, importar, redefinir</string>
+    <string name="sec_about">Sobre</string>
+    <string name="sec_about_sum">Versão e design de baixo consumo</string>
+
+    <!-- Home screen -->
+    <string name="rows">Linhas</string>
+    <string name="cols">Colunas</string>
+    <string name="dock_count">Ícones do dock</string>
+    <string name="labels">Mostrar rótulos</string>
+    <string name="label_lines">Linhas do rótulo</string>
+    <string name="label_color">Cor do rótulo</string>
+    <string name="page_indicator">Pontos de página</string>
+    <string name="auto_add">Adicionar novos apps à tela inicial</string>
+    <string name="auto_add_sub">Apps recém-instalados são colocados na tela inicial</string>
+
+    <!-- Icons -->
+    <string name="icon_shape">Forma</string>
+    <string name="shape_circle">Círculo</string>
+    <string name="shape_soft">Arredondado (suave)</string>
+    <string name="shape_sharp">Arredondado (nítido)</string>
+    <string name="shape_square">Quadrado</string>
+    <string name="corner">Arredondamento dos cantos</string>
+    <string name="icon_size">Tamanho dos ícones</string>
+    <string name="monochrome">Ícones monocromáticos temáticos</string>
+    <string name="monochrome_sub">Somente apps que fornecem uma camada monocromática</string>
+
+    <!-- Drawer -->
+    <string name="drawer_cols">Colunas</string>
+    <string name="drawer_sort">Ordem</string>
+    <string name="sort_name">A–Z</string>
+    <string name="sort_usage">Mais usados</string>
+    <string name="drawer_keyboard">Abrir o teclado com a gaveta</string>
+    <string name="drawer_keyboard_sub">Comece a digitar para pesquisar na hora</string>
+
+    <!-- Side card settings -->
+    <string name="side_enable">Cartão lateral</string>
+    <string name="side_enable_sub">Deslize para a direita na primeira página inicial</string>
+    <string name="side_cards">Cartões</string>
+    <string name="card_order">Ordem</string>
+    <string name="music_app">App de música</string>
+    <string name="music_default">Padrão do sistema</string>
+    <string name="music_note">O Spotify mostra a música e o artista (e uma busca de letras com um toque) quando «Status de transmissão do dispositivo» está ativado nas configurações do Spotify. Os títulos de outros apps exigiriam acesso às notificações, que o Claude Home nunca usa (os widgets deles podem mostrá-los).</string>
+
+    <!-- Gestures -->
+    <string name="swipe_up">Deslizar para cima</string>
+    <string name="swipe_down">Deslizar para baixo</string>
+    <string name="double_tap">Toque duplo</string>
+    <string name="g_none">Nada</string>
+    <string name="g_drawer">Gaveta de apps</string>
+    <string name="g_search">Pesquisa</string>
+    <string name="g_notifications">Notificações</string>
+    <string name="g_settings">Configurações do Claude Home</string>
+    <string name="g_recents">Apps recentes</string>
+    <string name="recents_from_usage">Do histórico de uso do dispositivo (inclui apps abertos por notificações ou por outros apps)</string>
+    <string name="recents_from_launcher">Apps abertos pelo Claude Home</string>
+    <string name="recents_hint">Mantenha pressionado e puxe para cima: canto superior esquerdo = tela dividida, canto superior direito = flutuante. Toque para abrir normalmente</string>
+    <string name="recents_empty">Nada ainda. Os apps que você abrir aparecerão aqui.</string>
+    <string name="recents_access_body">Permita o «Acesso ao uso» para listar também os apps abertos fora do Claude Home. Até lá, são mostrados os apps abertos pelo Claude Home.</string>
+    <string name="recents_access_button">Permitir</string>
+    <string name="recents_gesture_note">Deslize para cima a partir da região do dock e segure para abrir os apps recentes. Também está no menu que aparece ao manter a tela inicial pressionada.</string>
+    <string name="open_split">Abrir em tela dividida</string>
+    <string name="open_float">Abrir flutuante</string>
+    <string name="zone_split">Tela dividida</string>
+    <string name="zone_float">Flutuante</string>
+    <string name="window_zones">Zonas de tela dividida / flutuante</string>
+    <string name="window_zones_sub">Mantenha um ícone pressionado e puxe para cima: canto superior esquerdo = tela dividida, canto superior direito = janela flutuante</string>
+    <string name="window_zones_note">Funciona com ícones da tela inicial, do dock, da gaveta de apps e de pastas. As janelas flutuantes usam o modo de forma livre do sistema: na maioria dos celulares, ative «Ativar janelas de forma livre» nas Opções do desenvolvedor e reinicie. A tela dividida abre ao lado do último app, onde o sistema permitir.</string>
+    <string name="float_unsupported">As janelas flutuantes (forma livre) não estão ativadas neste dispositivo. Ative «Ativar janelas de forma livre» nas Opções do desenvolvedor e reinicie.</string>
+    <string name="split_work_profile">Apps do perfil de trabalho não podem ser abertos em tela dividida; abrindo normalmente</string>
+
+    <!-- Theme -->
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="theme_black">Preto</string>
+    <string name="accent">Cor de destaque</string>
+    <string name="glass_design">Design de vidro</string>
+    <string name="glass_none">Padrão</string>
+    <string name="glass_frosted">Fosco</string>
+    <string name="glass_liquid">Líquido</string>
+    <string name="glass_level">Intensidade do vidro</string>
+    <string name="glass_icons">Ícones de apps de vidro</string>
+    <string name="glass_icons_sub">O fundo dos ícones fica transparente com uma borda iluminada (a arte permanece). Os ícones são redesenhados uma vez ao alterar</string>
+    <string name="glass_note_none">Sem vidro. A gaveta e as pastas usam um escurecimento translúcido e sem desfoque (o mais leve para a bateria).</string>
+    <string name="glass_note_blur">O dock, as pastas, os menus, a gaveta e os cartões laterais viram vidro. O papel de parede e a tela inicial só são realmente desfocados enquanto a gaveta ou uma pasta está aberta. O fosco fica mais branco e denso quanto mais forte; o líquido fica mais claro, com bordas mais brilhantes.</string>
+    <string name="glass_note_noblur">O dock, as pastas, os menus, a gaveta e os cartões laterais viram vidro. Este dispositivo não consegue desfocar o que está atrás das janelas, então o vidro é apenas desenhado (o desfoque real exige Android 12 ou superior com o desfoque de janela ativado).</string>
+
+    <!-- Motion -->
+    <string name="motion_speed">Velocidade</string>
+    <string name="speed_slow">Tranquila</string>
+    <string name="speed_normal">Normal</string>
+    <string name="speed_fast">Ágil</string>
+    <string name="reduce_motion">Reduzir movimento</string>
+    <string name="reduce_motion_sub">Alternar instantaneamente em vez de animar</string>
+    <string name="system_anim_off">As animações estão desativadas nas configurações do sistema, então tudo muda instantaneamente.</string>
+
+    <!-- Hidden / backup / about -->
+    <string name="hidden_note">Os apps ocultos continuam instalados e podem ficar na tela inicial; apenas saem da lista de apps.</string>
+    <string name="export_settings">Exportar configurações e layout</string>
+    <string name="import_settings">Importar configurações e layout</string>
+    <string name="export_done">Exportado</string>
+    <string name="import_done">Importado</string>
+    <string name="import_failed">Não foi possível ler este arquivo</string>
+    <string name="reset_layout">Redefinir o layout da tela inicial</string>
+    <string name="reset_layout_confirm">As páginas iniciais, o dock, as pastas e os widgets voltam ao começo. As configurações permanecem.</string>
+    <string name="about_power">Sem serviços do Google, sem acesso à rede, sem trabalho em segundo plano. A tela inicial parada não desenha nada; os widgets só são atualizados enquanto a tela inicial está visível; a câmera só funciona enquanto está aberta.</string>
+    <string name="cam_photo">Foto</string>
+    <string name="cam_video">Vídeo</string>
+    <string name="lyrics_search">Pesquisar letra</string>
+    <string name="lyrics_in_spotify">Letra no Spotify</string>
+    <string name="lyrics_word">letra</string>
+    <string name="drawer_opacity">Opacidade do fundo</string>
+    <string name="drawer_opacity_sub">0 %: o papel de parede aparece por completo · 100 %: sólido</string>
+    <string name="glyph_icons">Ícones de pontos Glyph</string>
+    <string name="glyph_icons_sub">Pontos de LED brancos sobre preto, no estilo Glyph Forge</string>
+    <string name="island">Skylight</string>
+    <string name="island_nav_left">Faltam %s</string>
+    <string name="island_sub">Mostra música, vídeo, orientações do Maps, lanterna e ponto de acesso ao redor da câmera. Deslize para dentro para ocultar e para fora para trazer de volta</string>
+    <string name="island_service">Claude Home Skylight</string>
+    <string name="island_service_desc">Desenha o Skylight, um pequeno painel ao redor da câmera, enquanto há mídia tocando, o Maps navega ou a lanterna ou o ponto de acesso está ligado. Não lê o conteúdo da tela; a única notificação que lê é a orientação do Maps.</string>
+    <string name="island_overlay_on">1. Permissão de sobreposição (acessibilidade): ativada</string>
+    <string name="island_overlay_off">1. Ativar a permissão de sobreposição (acessibilidade)</string>
+    <string name="island_media_on">2. Permissão de informações de mídia (acesso às notificações): ativada</string>
+    <string name="island_media_off">2. Permitir informações de mídia (acesso às notificações)</string>
+    <string name="island_x">Posição horizontal</string>
+    <string name="island_y">Posição vertical</string>
+    <string name="island_w">Largura</string>
+    <string name="island_h">Espessura</string>
+    <string name="island_reset">Redefinir posição e tamanho</string>
+    <string name="island_torch">Lanterna</string>
+    <string name="island_hotspot">Ponto de acesso</string>
+    <string name="island_both">SIM</string>
+    <string name="island_off">Não</string>
+    <string name="island_open">Configurações</string>
+    <string name="mascot">Mascote</string>
+    <string name="mascot_name">Dar um nome</string>
+    <string name="mascot_sub">Na tela inicial, deslize para o lado sobre a área vazia da câmera para chamá-lo à esquerda da ilha; toque para deixá-lo correr por aí. Nunca aparece sobre outros apps. Consome bateria</string>
+    <string name="wallpapers">Papéis de parede</string>
+    <string name="wallpaper_home">Tela inicial</string>
+    <string name="wallpaper_lock">Tela de bloqueio</string>
+    <string name="wallpaper_both">Ambas</string>
+    <string name="wallpaper_set">Papel de parede definido</string>
+    <string name="wallpaper_failed">Não foi possível definir o papel de parede</string>
+    <string name="wallpaper_other">Escolher com outro app</string>
+    <string name="free_place">Posicionamento livre</string>
+    <string name="free_place_sub">Coloque ícones em qualquer célula da grade, deixando espaços, em retrato e paisagem. Sacuda o celular ao editar a tela inicial para fechá-los</string>
+    <string name="edit_add_apps">Adicionar apps</string>
+    <string name="add_apps_title">Adicionar apps</string>
+    <string name="add_apps_search">Pesquisar apps</string>
+    <string name="added">Na tela inicial</string>
+    <string name="tidied">Ícones alinhados</string>
+    <string name="island_toys">Toys</string>
+    <string name="glyph_toy">Mostrar o Glyph Toy em execução</string>
+    <string name="glyph_toy_sub">Verificado uma vez por segundo enquanto o celular está desbloqueado e a tela ligada</string>
+    <string name="glyph_toy_locked">Requer DUMP e acesso ao uso, concedidos de um computador com adb</string>
+    <string name="glyph_toy_manage">Abrir Glyph Toys</string>
+    <string name="island_fade">Tempo de esmaecimento ao desligar a tela</string>
+
+    <!-- Language -->
+    <string name="sec_language">Idioma</string>
+    <string name="sec_language_sum">Alterar o idioma do app</string>
+    <string name="language_system">Padrão do sistema</string>
+</resources>

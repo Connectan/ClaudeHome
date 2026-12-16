@@ -34,7 +34,8 @@ enum class Sym(path: String) {
     IMAGE("M4,5 H20 V19 H4 Z M4,16 L9,11 L14,16 M13,14 L16,12 L20,16"),
     STACK("M8,8 H20 V20 H8 Z M4,16 V4 H16"),
     GEAR("M12,9 a3,3 0 1,0 0.01,0 Z M12,3 V6 M12,18 V21 M3,12 H6 M18,12 H21 M5.6,5.6 L7.8,7.8 M16.2,16.2 L18.4,18.4 M18.4,5.6 L16.2,7.8 M7.8,16.2 L5.6,18.4"),
-    PENCIL("M5,19 L6,15 L16,5 L19,8 L9,18 Z M14,7 L17,10");
+    PENCIL("M5,19 L6,15 L16,5 L19,8 L9,18 Z M14,7 L17,10"),
+    GLOBE("M12,3 a9,9 0 1,0 0.01,0 Z M3,12 H21 M12,3 C7,8 7,16 12,21 M12,3 C17,8 17,16 12,21");
 
     val shape by lazy(LazyThreadSafetyMode.NONE) { PathParser().parsePathString(path).toPath() }
 }

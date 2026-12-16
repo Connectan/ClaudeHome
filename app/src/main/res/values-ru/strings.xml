@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Claude Home</string>
+    <string name="settings_entry">Настройки Claude Home</string>
+    <string name="folder_default">Папка</string>
+    <string name="search_hint">Поиск приложений</string>
+    <string name="no_results">Приложения не найдены</string>
+    <string name="loading">Загрузка…</string>
+    <string name="back">Назад</string>
+    <string name="open">Открыть</string>
+    <string name="remove">Удалить</string>
+    <string name="reset">Сбросить</string>
+    <string name="auto">Авто</string>
+    <string name="white">Белый</string>
+    <string name="black">Чёрный</string>
+
+    <!-- Home -->
+    <string name="edit_done">Готово</string>
+    <string name="edit_settings">Настройки</string>
+    <string name="edit_home">Изменить главный экран</string>
+    <string name="home_settings">Настройки</string>
+    <string name="wallpaper">Обои</string>
+    <string name="widgets">Виджеты</string>
+    <string name="remove_from_home">Убрать с главного экрана</string>
+    <string name="add_to_home">Добавить на главный экран</string>
+    <string name="hide_app">Скрыть из списка приложений</string>
+    <string name="app_info">О приложении</string>
+    <string name="uninstall">Удалить</string>
+    <string name="open_folder">Открыть</string>
+    <string name="already_on_home">Уже на главном экране</string>
+    <string name="launch_failed">Не удалось открыть</string>
+
+    <!-- Widgets -->
+    <string name="widget">Виджет</string>
+    <string name="add_widget">Добавить виджет</string>
+    <string name="add_widget_home">Добавить виджет на главный экран</string>
+    <string name="add_widget_side">Добавить виджет на боковую карточку</string>
+    <string name="widget_unavailable">Этот виджет больше недоступен</string>
+    <string name="widget_size">Размер</string>
+    <string name="rows_n">Строк: %1$d</string>
+    <string name="move_up">Вверх</string>
+    <string name="move_down">Вниз</string>
+    <string name="widget_settings">Настройки виджета</string>
+
+    <!-- Side card -->
+    <string name="edit_cards">Изменить карточки</string>
+    <string name="card_music">Музыка</string>
+    <string name="card_camera">Камера</string>
+    <string name="no_music_app">Нет музыкального приложения</string>
+    <string name="playing">Играет</string>
+    <string name="not_playing">Не играет</string>
+
+    <!-- Settings hub -->
+    <string name="settings_title">Настройки Claude Home</string>
+    <string name="set_default_title">Сделать приложением главного экрана по умолчанию</string>
+    <string name="set_default_sub">Claude Home пока не ваш лаунчер</string>
+    <string name="sec_home">Главный экран</string>
+    <string name="sec_home_sum">Сетка, док, подписи, точки страниц</string>
+    <string name="sec_icons">Значки</string>
+    <string name="sec_icons_sum">Форма, скругление, размер, тематические значки</string>
+    <string name="sec_drawer">Список приложений</string>
+    <string name="sec_drawer_sum">Столбцы, порядок, клавиатура</string>
+    <string name="sec_side">Боковая карточка</string>
+    <string name="sec_side_sum">Камера, виджеты, порядок</string>
+    <string name="sec_gestures">Жесты</string>
+    <string name="sec_gestures_sum">Свайп вверх/вниз, двойное касание, зоны окон</string>
+    <string name="sec_theme">Тема и обои</string>
+    <string name="sec_theme_sum">Светлая / тёмная / чёрная, акцентный цвет, стекло</string>
+    <string name="sec_motion">Анимация</string>
+    <string name="sec_motion_sum">Скорость, уменьшение анимации</string>
+    <string name="sec_hidden">Скрытые приложения</string>
+    <string name="sec_hidden_sum">Выберите приложения, которые нужно скрыть из списка</string>
+    <string name="sec_backup">Резервная копия</string>
+    <string name="sec_backup_sum">Экспорт, импорт, сброс</string>
+    <string name="sec_about">О программе</string>
+    <string name="sec_about_sum">Версия и энергосберегающий дизайн</string>
+
+    <!-- Home screen -->
+    <string name="rows">Строки</string>
+    <string name="cols">Столбцы</string>
+    <string name="dock_count">Значки в доке</string>
+    <string name="labels">Показывать подписи</string>
+    <string name="label_lines">Строк в подписи</string>
+    <string name="label_color">Цвет подписи</string>
+    <string name="page_indicator">Точки страниц</string>
+    <string name="auto_add">Добавлять новые приложения на главный экран</string>
+    <string name="auto_add_sub">Только что установленные приложения размещаются на главном экране</string>
+
+    <!-- Icons -->
+    <string name="icon_shape">Форма</string>
+    <string name="shape_circle">Круг</string>
+    <string name="shape_soft">Скруглённый (мягко)</string>
+    <string name="shape_sharp">Скруглённый (чётко)</string>
+    <string name="shape_square">Квадрат</string>
+    <string name="corner">Скругление углов</string>
+    <string name="icon_size">Размер значков</string>
+    <string name="monochrome">Тематические монохромные значки</string>
+    <string name="monochrome_sub">Только приложения с монохромным слоем</string>
+
+    <!-- Drawer -->
+    <string name="drawer_cols">Столбцы</string>
+    <string name="drawer_sort">Порядок</string>
+    <string name="sort_name">А–Я</string>
+    <string name="sort_usage">Чаще используемые</string>
+    <string name="drawer_keyboard">Открывать клавиатуру вместе со списком</string>
+    <string name="drawer_keyboard_sub">Начните вводить, чтобы сразу искать</string>
+
+    <!-- Side card settings -->
+    <string name="side_enable">Боковая карточка</string>
+    <string name="side_enable_sub">Свайп вправо на первой странице главного экрана</string>
+    <string name="side_cards">Карточки</string>
+    <string name="card_order">Порядок</string>
+    <string name="music_app">Музыкальное приложение</string>
+    <string name="music_default">Системное по умолчанию</string>
+    <string name="music_note">Spotify показывает песню и исполнителя (и поиск текста в одно касание), если в настройках Spotify включено «Состояние трансляции устройства». Названия песен из других приложений потребовали бы доступа к уведомлениям, который Claude Home никогда не использует (их виджеты могут их показывать).</string>
+
+    <!-- Gestures -->
+    <string name="swipe_up">Свайп вверх</string>
+    <string name="swipe_down">Свайп вниз</string>
+    <string name="double_tap">Двойное касание</string>
+    <string name="g_none">Ничего</string>
+    <string name="g_drawer">Список приложений</string>
+    <string name="g_search">Поиск</string>
+    <string name="g_notifications">Уведомления</string>
+    <string name="g_settings">Настройки Claude Home</string>
+    <string name="g_recents">Недавние приложения</string>
+    <string name="recents_from_usage">Из истории использования устройства (включая приложения, открытые из уведомлений или других приложений)</string>
+    <string name="recents_from_launcher">Приложения, открытые из Claude Home</string>
+    <string name="recents_hint">Нажмите и удерживайте, затем потяните вверх: слева сверху — разделённый экран, справа сверху — плавающее окно. Коснитесь, чтобы открыть как обычно</string>
+    <string name="recents_empty">Пока пусто. Здесь появятся открытые вами приложения.</string>
+    <string name="recents_access_body">Разрешите «Доступ к данным об использовании», чтобы показывать также приложения, открытые вне Claude Home. До тех пор показываются приложения, открытые из Claude Home.</string>
+    <string name="recents_access_button">Разрешить</string>
+    <string name="recents_gesture_note">Проведите вверх от области дока и задержитесь, чтобы открыть недавние приложения. Это также есть в меню, которое открывается долгим нажатием на главный экран.</string>
+    <string name="open_split">Открыть в разделённом экране</string>
+    <string name="open_float">Открыть в плавающем окне</string>
+    <string name="zone_split">Разделённый экран</string>
+    <string name="zone_float">Плавающее окно</string>
+    <string name="window_zones">Зоны разделённого экрана / плавающего окна</string>
+    <string name="window_zones_sub">Нажмите на значок, удерживайте и потяните вверх: слева сверху — разделённый экран, справа сверху — плавающее окно</string>
+    <string name="window_zones_note">Работает со значками на главном экране, в доке, в списке приложений и в папках. Плавающие окна используют произвольный режим окон системы: на большинстве телефонов включите «Включить окна произвольной формы» в настройках для разработчиков и перезагрузите устройство. Разделённый экран открывается рядом с последним приложением, если система это поддерживает.</string>
+    <string name="float_unsupported">Плавающие окна (произвольной формы) не включены на этом устройстве. Включите «Включить окна произвольной формы» в настройках для разработчиков и перезагрузите устройство.</string>
+    <string name="split_work_profile">Приложения рабочего профиля нельзя открыть в разделённом экране; открываю как обычно</string>
+
+    <!-- Theme -->
+    <string name="theme_system">Системная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_black">Чёрная</string>
+    <string name="accent">Акцентный цвет</string>
+    <string name="glass_design">Стиль стекла</string>
+    <string name="glass_none">По умолчанию</string>
+    <string name="glass_frosted">Матовое</string>
+    <string name="glass_liquid">Жидкое</string>
+    <string name="glass_level">Сила эффекта стекла</string>
+    <string name="glass_icons">Стеклянные значки приложений</string>
+    <string name="glass_icons_sub">Фон значков становится прозрачным со светящимся краем (рисунок остаётся). При изменении значки один раз перерисовываются</string>
+    <string name="glass_note_none">Без стекла. Список приложений и папки используют полупрозрачное затемнение без размытия (самое экономное для батареи).</string>
+    <string name="glass_note_blur">Док, папки, меню, список приложений и боковые карточки становятся стеклянными. Обои и главный экран по-настоящему размываются, только пока открыт список приложений или папка. Чем сильнее, тем белее и плотнее матовое стекло; жидкое становится прозрачнее, а края — ярче.</string>
+    <string name="glass_note_noblur">Док, папки, меню, список приложений и боковые карточки становятся стеклянными. Это устройство не может размывать содержимое за окнами, поэтому стекло только нарисовано (настоящее размытие требует Android 12 или новее с включённым размытием окон).</string>
+
+    <!-- Motion -->
+    <string name="motion_speed">Скорость</string>
+    <string name="speed_slow">Неспешная</string>
+    <string name="speed_normal">Обычная</string>
+    <string name="speed_fast">Резкая</string>
+    <string name="reduce_motion">Уменьшить анимацию</string>
+    <string name="reduce_motion_sub">Переключать мгновенно вместо анимации</string>
+    <string name="system_anim_off">Анимации отключены в системных настройках, поэтому всё переключается мгновенно.</string>
+
+    <!-- Hidden / backup / about -->
+    <string name="hidden_note">Скрытые приложения остаются установленными и могут находиться на главном экране; они лишь исчезают из списка приложений.</string>
+    <string name="export_settings">Экспорт настроек и раскладки</string>
+    <string name="import_settings">Импорт настроек и раскладки</string>
+    <string name="export_done">Экспортировано</string>
+    <string name="import_done">Импортировано</string>
+    <string name="import_failed">Не удалось прочитать этот файл</string>
+    <string name="reset_layout">Сбросить раскладку главного экрана</string>
+    <string name="reset_layout_confirm">Страницы главного экрана, док, папки и виджеты вернутся к исходному состоянию. Настройки сохранятся.</string>
+    <string name="about_power">Никаких сервисов Google, никакого доступа к сети, никакой фоновой работы. Главный экран в покое ничего не рисует; виджеты обновляются, только пока виден главный экран; камера работает, только пока открыта.</string>
+    <string name="cam_photo">Фото</string>
+    <string name="cam_video">Видео</string>
+    <string name="lyrics_search">Найти текст песни</string>
+    <string name="lyrics_in_spotify">Текст песни в Spotify</string>
+    <string name="lyrics_word">текст песни</string>
+    <string name="drawer_opacity">Непрозрачность фона</string>
+    <string name="drawer_opacity_sub">0 %: обои полностью просвечивают · 100 %: сплошной</string>
+    <string name="glyph_icons">Точечные значки Glyph</string>
+    <string name="glyph_icons_sub">Белые светодиодные точки на чёрном в стиле Glyph Forge</string>
+    <string name="island">Skylight</string>
+    <string name="island_nav_left">Осталось %s</string>
+    <string name="island_sub">Показывает музыку, видео, навигацию Карт, фонарик и точку доступа вокруг камеры. Свайп внутрь — скрыть, наружу — вернуть</string>
+    <string name="island_service">Claude Home Skylight</string>
+    <string name="island_service_desc">Рисует Skylight — небольшую панель вокруг камеры — пока играют медиа, Карты ведут по маршруту или включены фонарик либо точка доступа. Содержимое экрана не читается; единственное читаемое уведомление — навигация Карт.</string>
+    <string name="island_overlay_on">1. Разрешение на наложение (спец. возможности): включено</string>
+    <string name="island_overlay_off">1. Включите разрешение на наложение (спец. возможности)</string>
+    <string name="island_media_on">2. Разрешение на данные о медиа (доступ к уведомлениям): включено</string>
+    <string name="island_media_off">2. Разрешите данные о медиа (доступ к уведомлениям)</string>
+    <string name="island_x">Положение по горизонтали</string>
+    <string name="island_y">Положение по вертикали</string>
+    <string name="island_w">Ширина</string>
+    <string name="island_h">Толщина</string>
+    <string name="island_reset">Сбросить положение и размер</string>
+    <string name="island_torch">Фонарик</string>
+    <string name="island_hotspot">Точка доступа</string>
+    <string name="island_both">ВКЛ</string>
+    <string name="island_off">Выкл</string>
+    <string name="island_open">Настройки</string>
+    <string name="mascot">Талисман</string>
+    <string name="mascot_name">Дайте ему имя</string>
+    <string name="mascot_sub">На главном экране проведите в сторону по пустой области вокруг камеры, чтобы позвать его слева от острова; коснитесь, чтобы он побегал. Никогда не появляется поверх других приложений. Расходует заряд</string>
+    <string name="wallpapers">Обои</string>
+    <string name="wallpaper_home">Главный экран</string>
+    <string name="wallpaper_lock">Экран блокировки</string>
+    <string name="wallpaper_both">Оба</string>
+    <string name="wallpaper_set">Обои установлены</string>
+    <string name="wallpaper_failed">Не удалось установить обои</string>
+    <string name="wallpaper_other">Выбрать в другом приложении</string>
+    <string name="free_place">Свободное размещение</string>
+    <string name="free_place_sub">Размещайте значки в любых ячейках сетки, оставляя пустые места, в портретной и альбомной ориентации. Встряхните телефон при редактировании главного экрана, чтобы закрыть пробелы</string>
+    <string name="edit_add_apps">Добавить приложения</string>
+    <string name="add_apps_title">Добавить приложения</string>
+    <string name="add_apps_search">Поиск приложений</string>
+    <string name="added">На главном экране</string>
+    <string name="tidied">Значки выровнены</string>
+    <string name="island_toys">Toys</string>
+    <string name="glyph_toy">Показывать запущенный Glyph Toy</string>
+    <string name="glyph_toy_sub">Проверяется раз в секунду, пока телефон разблокирован и экран включён</string>
+    <string name="glyph_toy_locked">Требуются DUMP и доступ к данным об использовании, которые выдаются с компьютера через adb</string>
+    <string name="glyph_toy_manage">Открыть Glyph Toys</string>
+    <string name="island_fade">Время затухания при выключении экрана</string>
+
+    <!-- Language -->
+    <string name="sec_language">Язык</string>
+    <string name="sec_language_sum">Сменить язык приложения</string>
+    <string name="language_system">Системный</string>
+</resources>

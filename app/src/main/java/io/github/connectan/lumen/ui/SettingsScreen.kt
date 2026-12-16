@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.connectan.lumen.BuildConfig
 import io.github.connectan.lumen.R
+import io.github.connectan.lumen.Languages
+import android.app.Activity
 import io.github.connectan.lumen.data.AppsSnapshot
 import io.github.connectan.lumen.data.Backup
 import io.github.connectan.lumen.data.BuiltinCard
@@ -101,6 +103,7 @@ private val SECTIONS = listOf(
     Section("motion", Sym.WAVE, R.string.sec_motion, R.string.sec_motion_sum),
     Section("hidden", Sym.HIDE, R.string.sec_hidden, R.string.sec_hidden_sum),
     Section("backup", Sym.TRANSFER, R.string.sec_backup, R.string.sec_backup_sum),
+    Section("language", Sym.GLOBE, R.string.sec_language, R.string.sec_language_sum),
     Section("about", Sym.INFO, R.string.sec_about, R.string.sec_about_sum),
 )
 
@@ -180,6 +183,7 @@ fun SettingsScreen(state: LauncherState, settings: LumenSettings, apps: AppsSnap
                     onImport = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                     onReset = { confirmReset = true },
                 )
+                "language" -> languageSection()
                 "about" -> aboutSection()
             }
         }
@@ -535,6 +539,24 @@ private fun LazyListScope.backupSection(onExport: () -> Unit, onImport: () -> Un
     }
 }
 
+private fun LazyListScope.languageSection() {
+    item {
+        val ctx = LocalContext.current
+        var chosen by remember { mutableStateOf(Languages.current(ctx)) }
+        Card {
+            RadioRow(stringResource(R.string.language_system), chosen.isEmpty()) {
+                chosen = ""; (ctx as? Activity)?.let { Languages.apply(it, "") }
+            }
+            Languages.ALL.forEach { lang ->
+                Divider()
+                RadioRow(lang.name, chosen == lang.tag) {
+                    chosen = lang.tag; (ctx as? Activity)?.let { Languages.apply(it, lang.tag) }
+                }
+            }
+        }
+    }
+}
+
 private fun LazyListScope.aboutSection() {
     item {
         Card {
@@ -587,7 +609,7 @@ private fun LazyListScope.islandSection(s: LumenSettings, update: (((LumenSettin
                     onDismissRequest = { naming = false },
                     title = { Text(stringResource(R.string.mascot_name)) },
                     text = { OutlinedTextField(name, { name = it.take(20) }, singleLine = true) },
-                    confirmButton = { TextButton({ update { it.copy(mascotName = name.trim()) }; naming = false }) { Text("OK") } },
+                    confirmButton = { TextButton({ update { it.copy(mascotName = name.trim()) }; naming = false }) { Text(stringResource(android.R.string.ok)) } },
                 )
             }
             Divider()

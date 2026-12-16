@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Claude Home</string>
+    <string name="settings_entry">Claude Home 设置</string>
+    <string name="folder_default">文件夹</string>
+    <string name="search_hint">搜索应用</string>
+    <string name="no_results">未找到应用</string>
+    <string name="loading">加载中…</string>
+    <string name="back">返回</string>
+    <string name="open">打开</string>
+    <string name="remove">移除</string>
+    <string name="reset">重置</string>
+    <string name="auto">自动</string>
+    <string name="white">白色</string>
+    <string name="black">黑色</string>
+
+    <!-- Home -->
+    <string name="edit_done">完成</string>
+    <string name="edit_settings">设置</string>
+    <string name="edit_home">编辑主屏幕</string>
+    <string name="home_settings">设置</string>
+    <string name="wallpaper">壁纸</string>
+    <string name="widgets">小组件</string>
+    <string name="remove_from_home">从主屏幕移除</string>
+    <string name="add_to_home">添加到主屏幕</string>
+    <string name="hide_app">从应用列表中隐藏</string>
+    <string name="app_info">应用信息</string>
+    <string name="uninstall">卸载</string>
+    <string name="open_folder">打开</string>
+    <string name="already_on_home">已在主屏幕上</string>
+    <string name="launch_failed">无法打开</string>
+
+    <!-- Widgets -->
+    <string name="widget">小组件</string>
+    <string name="add_widget">添加小组件</string>
+    <string name="add_widget_home">向主屏幕添加小组件</string>
+    <string name="add_widget_side">向侧边卡片添加小组件</string>
+    <string name="widget_unavailable">此小组件已不可用</string>
+    <string name="widget_size">大小</string>
+    <string name="rows_n">%1$d 行</string>
+    <string name="move_up">上移</string>
+    <string name="move_down">下移</string>
+    <string name="widget_settings">小组件设置</string>
+
+    <!-- Side card -->
+    <string name="edit_cards">编辑卡片</string>
+    <string name="card_music">音乐</string>
+    <string name="card_camera">相机</string>
+    <string name="no_music_app">没有音乐应用</string>
+    <string name="playing">播放中</string>
+    <string name="not_playing">未播放</string>
+
+    <!-- Settings hub -->
+    <string name="settings_title">Claude Home 设置</string>
+    <string name="set_default_title">设为默认主屏幕应用</string>
+    <string name="set_default_sub">Claude Home 还不是你的桌面</string>
+    <string name="sec_home">主屏幕</string>
+    <string name="sec_home_sum">网格、程序坞、标签、页面圆点</string>
+    <string name="sec_icons">图标</string>
+    <string name="sec_icons_sum">形状、圆角、大小、主题图标</string>
+    <string name="sec_drawer">应用抽屉</string>
+    <string name="sec_drawer_sum">列数、排序、键盘</string>
+    <string name="sec_side">侧边卡片</string>
+    <string name="sec_side_sum">相机、小组件、顺序</string>
+    <string name="sec_gestures">手势</string>
+    <string name="sec_gestures_sum">上滑/下滑、双击、窗口区域</string>
+    <string name="sec_theme">主题和壁纸</string>
+    <string name="sec_theme_sum">浅色/深色/纯黑、强调色、玻璃</string>
+    <string name="sec_motion">动效</string>
+    <string name="sec_motion_sum">速度、减少动效</string>
+    <string name="sec_hidden">隐藏的应用</string>
+    <string name="sec_hidden_sum">选择要从应用列表中隐藏的应用</string>
+    <string name="sec_backup">备份</string>
+    <string name="sec_backup_sum">导出、导入、重置</string>
+    <string name="sec_about">关于</string>
+    <string name="sec_about_sum">版本与省电设计</string>
+
+    <!-- Home screen -->
+    <string name="rows">行数</string>
+    <string name="cols">列数</string>
+    <string name="dock_count">程序坞图标数</string>
+    <string name="labels">显示标签</string>
+    <string name="label_lines">标签行数</string>
+    <string name="label_color">标签颜色</string>
+    <string name="page_indicator">页面圆点</string>
+    <string name="auto_add">将新应用添加到主屏幕</string>
+    <string name="auto_add_sub">新安装的应用会放到主屏幕上</string>
+
+    <!-- Icons -->
+    <string name="icon_shape">形状</string>
+    <string name="shape_circle">圆形</string>
+    <string name="shape_soft">圆角（柔和）</string>
+    <string name="shape_sharp">圆角（利落）</string>
+    <string name="shape_square">方形</string>
+    <string name="corner">圆角程度</string>
+    <string name="icon_size">图标大小</string>
+    <string name="monochrome">主题单色图标</string>
+    <string name="monochrome_sub">仅限提供单色图层的应用</string>
+
+    <!-- Drawer -->
+    <string name="drawer_cols">列数</string>
+    <string name="drawer_sort">排序</string>
+    <string name="sort_name">A–Z</string>
+    <string name="sort_usage">最常用</string>
+    <string name="drawer_keyboard">打开抽屉时弹出键盘</string>
+    <string name="drawer_keyboard_sub">直接开始输入即可搜索</string>
+
+    <!-- Side card settings -->
+    <string name="side_enable">侧边卡片</string>
+    <string name="side_enable_sub">在主屏幕第一页向右滑动</string>
+    <string name="side_cards">卡片</string>
+    <string name="card_order">顺序</string>
+    <string name="music_app">音乐应用</string>
+    <string name="music_default">系统默认</string>
+    <string name="music_note">在 Spotify 设置中开启“设备广播状态”后，会显示歌曲和歌手（并可一键搜索歌词）。其他应用的歌名需要通知访问权限，Claude Home 不会使用该权限（它们的小组件可以显示）。</string>
+
+    <!-- Gestures -->
+    <string name="swipe_up">上滑</string>
+    <string name="swipe_down">下滑</string>
+    <string name="double_tap">双击</string>
+    <string name="g_none">无操作</string>
+    <string name="g_drawer">应用抽屉</string>
+    <string name="g_search">搜索</string>
+    <string name="g_notifications">通知</string>
+    <string name="g_settings">Claude Home 设置</string>
+    <string name="g_recents">最近使用的应用</string>
+    <string name="recents_from_usage">来自设备的使用记录（包括从通知或其他应用打开的应用）</string>
+    <string name="recents_from_launcher">从 Claude Home 打开的应用</string>
+    <string name="recents_hint">长按并上拉：左上=分屏，右上=悬浮窗。点按则正常打开</string>
+    <string name="recents_empty">暂无内容。你打开的应用会显示在这里。</string>
+    <string name="recents_access_body">允许“使用情况访问权限”后，还会列出在 Claude Home 之外打开的应用。在此之前，显示的是从 Claude Home 打开的应用。</string>
+    <string name="recents_access_button">允许</string>
+    <string name="recents_gesture_note">从程序坞附近上滑并停住即可打开最近使用的应用。长按主屏幕弹出的菜单中也有此项。</string>
+    <string name="open_split">分屏打开</string>
+    <string name="open_float">悬浮窗打开</string>
+    <string name="zone_split">分屏</string>
+    <string name="zone_float">悬浮窗</string>
+    <string name="window_zones">分屏/悬浮窗区域</string>
+    <string name="window_zones_sub">长按图标并上拉：左上=分屏，右上=悬浮窗</string>
+    <string name="window_zones_note">适用于主屏幕、程序坞、应用抽屉和文件夹中的图标。悬浮窗使用系统的自由窗口模式：在大多数手机上，请在开发者选项中开启“启用自由窗口”并重启。在系统支持的情况下，分屏会在上一个应用旁边打开。</string>
+    <string name="float_unsupported">此设备未启用悬浮窗（自由窗口）。请在开发者选项中开启“启用自由窗口”并重启。</string>
+    <string name="split_work_profile">工作资料中的应用无法分屏打开，将正常打开</string>
+
+    <!-- Theme -->
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_black">纯黑</string>
+    <string name="accent">强调色</string>
+    <string name="glass_design">玻璃样式</string>
+    <string name="glass_none">默认</string>
+    <string name="glass_frosted">磨砂</string>
+    <string name="glass_liquid">液态</string>
+    <string name="glass_level">玻璃强度</string>
+    <string name="glass_icons">玻璃应用图标</string>
+    <string name="glass_icons_sub">图标背景变为透明并带有高光边缘（图案保持不变）。更改时图标会重新绘制一次</string>
+    <string name="glass_note_none">无玻璃效果。抽屉和文件夹使用半透明的暗色且不模糊（最省电）。</string>
+    <string name="glass_note_blur">程序坞、文件夹、菜单、抽屉和侧边卡片会变成玻璃质感。只有在抽屉或文件夹打开时，壁纸和主屏幕才会真正模糊。磨砂越强越白越浓；液态越强越清透、边缘越亮。</string>
+    <string name="glass_note_noblur">程序坞、文件夹、菜单、抽屉和侧边卡片会变成玻璃质感。此设备无法对窗口背后做模糊，因此玻璃效果仅为绘制（真正的模糊需要 Android 12 以上并开启窗口模糊）。</string>
+
+    <!-- Motion -->
+    <string name="motion_speed">速度</string>
+    <string name="speed_slow">舒缓</string>
+    <string name="speed_normal">标准</string>
+    <string name="speed_fast">轻快</string>
+    <string name="reduce_motion">减少动效</string>
+    <string name="reduce_motion_sub">直接切换，不播放动画</string>
+    <string name="system_anim_off">系统设置中已关闭动画，因此所有内容都会直接切换。</string>
+
+    <!-- Hidden / backup / about -->
+    <string name="hidden_note">隐藏的应用仍保持安装，也仍可放在主屏幕上，只是不再出现在应用列表中。</string>
+    <string name="export_settings">导出设置和布局</string>
+    <string name="import_settings">导入设置和布局</string>
+    <string name="export_done">已导出</string>
+    <string name="import_done">已导入</string>
+    <string name="import_failed">无法读取此文件</string>
+    <string name="reset_layout">重置主屏幕布局</string>
+    <string name="reset_layout_confirm">主屏幕页面、程序坞、文件夹和小组件将恢复到初始状态。设置会保留。</string>
+    <string name="about_power">不使用 Google 服务，不联网，无后台运行。主屏幕空闲时不绘制任何内容；小组件仅在主屏幕可见时更新；相机仅在打开时运行。</string>
+    <string name="cam_photo">照片</string>
+    <string name="cam_video">视频</string>
+    <string name="lyrics_search">搜索歌词</string>
+    <string name="lyrics_in_spotify">在 Spotify 中查看歌词</string>
+    <string name="lyrics_word">歌词</string>
+    <string name="drawer_opacity">背景不透明度</string>
+    <string name="drawer_opacity_sub">0 %：完全透出壁纸 · 100 %：不透明</string>
+    <string name="glyph_icons">Glyph 点阵图标</string>
+    <string name="glyph_icons_sub">黑底白色 LED 点阵，Glyph Forge 风格</string>
+    <string name="island">Skylight</string>
+    <string name="island_nav_left">剩余 %s</string>
+    <string name="island_sub">在摄像头周围显示音乐、视频、地图导航、手电筒和热点。向内滑动隐藏，向外滑动恢复</string>
+    <string name="island_service">Claude Home Skylight</string>
+    <string name="island_service_desc">在播放媒体、地图导航、或开启手电筒或热点时，在摄像头周围绘制 Skylight 小面板。它不读取屏幕内容；唯一读取的通知是地图导航。</string>
+    <string name="island_overlay_on">1. 悬浮显示权限（无障碍）：已开启</string>
+    <string name="island_overlay_off">1. 开启悬浮显示权限（无障碍）</string>
+    <string name="island_media_on">2. 媒体信息权限（通知使用权）：已开启</string>
+    <string name="island_media_off">2. 允许媒体信息（通知使用权）</string>
+    <string name="island_x">水平位置</string>
+    <string name="island_y">垂直位置</string>
+    <string name="island_w">宽度</string>
+    <string name="island_h">厚度</string>
+    <string name="island_reset">重置位置和大小</string>
+    <string name="island_torch">手电筒</string>
+    <string name="island_hotspot">热点</string>
+    <string name="island_both">开</string>
+    <string name="island_off">关</string>
+    <string name="island_open">设置</string>
+    <string name="mascot">吉祥物</string>
+    <string name="mascot_name">起个名字</string>
+    <string name="mascot_sub">在主屏幕上，在摄像头周围的空白区域横向滑动，可把它叫到岛的左侧；点按可让它到处跑。不会出现在其他应用上方。会耗电</string>
+    <string name="wallpapers">壁纸</string>
+    <string name="wallpaper_home">主屏幕</string>
+    <string name="wallpaper_lock">锁屏</string>
+    <string name="wallpaper_both">两者</string>
+    <string name="wallpaper_set">已设置壁纸</string>
+    <string name="wallpaper_failed">无法设置壁纸</string>
+    <string name="wallpaper_other">使用其他应用选择</string>
+    <string name="free_place">自由摆放</string>
+    <string name="free_place_sub">可把图标放在网格的任意位置并留出空隙，竖屏和横屏均可。编辑主屏幕时摇一摇手机即可收拢空隙</string>
+    <string name="edit_add_apps">添加应用</string>
+    <string name="add_apps_title">添加应用</string>
+    <string name="add_apps_search">搜索应用</string>
+    <string name="added">已在主屏幕</string>
+    <string name="tidied">图标已整理</string>
+    <string name="island_toys">Toys</string>
+    <string name="glyph_toy">显示正在运行的 Glyph Toy</string>
+    <string name="glyph_toy_sub">手机解锁且屏幕亮起时每秒检查一次</string>
+    <string name="glyph_toy_locked">需要 DUMP 和使用情况访问权限，需通过电脑使用 adb 授予</string>
+    <string name="glyph_toy_manage">打开 Glyph Toys</string>
+    <string name="island_fade">息屏时的淡出时间</string>
+
+    <!-- Language -->
+    <string name="sec_language">语言</string>
+    <string name="sec_language_sum">更改应用语言</string>
+    <string name="language_system">跟随系统</string>
+</resources>

@@ -5,6 +5,7 @@ import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
+import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
@@ -55,6 +56,10 @@ class MainActivity : ComponentActivity(), WidgetActions {
 
     private val wallpaperListener = WallpaperManager.OnColorsChangedListener { colors, which ->
         if (which and WallpaperManager.FLAG_SYSTEM != 0) wallpaperDarkText.value = supportsDarkText(colors)
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Languages.wrap(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

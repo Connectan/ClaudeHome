@@ -216,5 +216,10 @@
     <string name="glyph_toy_locked">権限（DUMP と使用状況へのアクセス）がないため表示できません。パソコンから adb で付与してください</string>
     <string name="glyph_toy_manage">Glyph Toysを開く</string>
     <string name="island_fade">画面オフ時に消えるまでの時間</string>
+
+    <!-- Language -->
+    <string name="sec_language">言語</string>
+    <string name="sec_language_sum">アプリの表示言語を変更</string>
+    <string name="language_system">システムの設定に従う</string>
 </resources>
 
