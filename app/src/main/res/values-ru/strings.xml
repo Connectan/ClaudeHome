@@ -224,7 +224,7 @@
     <string name="tidied">Значки выровнены</string>
     <string name="island_toys">Toys</string>
     <string name="glyph_toy">Показывать запущенный Glyph Toy</string>
-    <string name="glyph_toy_sub">Проверяется раз в секунду, пока телефон разблокирован и экран включён</string>
+    <string name="glyph_toy_sub">Проверяется при нажатии кнопки Glyph и один раз при разблокировке телефона</string>
     <string name="glyph_toy_locked">Требуются DUMP и доступ к данным об использовании, которые выдаются с компьютера через adb</string>
     <string name="glyph_toy_manage">Открыть Glyph Toys</string>
     <string name="island_fade">Время затухания при выключении экрана</string>

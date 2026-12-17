@@ -224,7 +224,7 @@
     <string name="tidied">圖示已整理</string>
     <string name="island_toys">Toys</string>
     <string name="glyph_toy">顯示執行中的 Glyph Toy</string>
-    <string name="glyph_toy_sub">手機解鎖且螢幕亮起時每秒檢查一次</string>
+    <string name="glyph_toy_sub">在按下 Glyph 按鈕時以及解鎖手機時檢查一次</string>
     <string name="glyph_toy_locked">需要 DUMP 和使用情況存取權，須透過電腦以 adb 授予</string>
     <string name="glyph_toy_manage">開啟 Glyph Toys</string>
     <string name="island_fade">螢幕關閉時的淡出時間</string>

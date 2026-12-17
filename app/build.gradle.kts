@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.connectan.lumen"
         minSdk = 29
         targetSdk = 34
-        versionCode = 14
-        versionName = "3.1"
+        versionCode = 15
+        versionName = "3.2"
         resourceConfigurations += listOf("en", "ja", "zh-rCN", "zh-rTW", "ko", "es", "fr", "de", "pt-rBR", "ru")
     }
 
@@ -37,8 +37,8 @@ android {
         create("nothing") {
             dimension = "edition"
             applicationIdSuffix = ".nothing"
-            versionCode = 2
-            versionName = "1.1"
+            versionCode = 3
+            versionName = "1.2"
             buildConfigField("boolean", "NOTHING", "true")
         }
     }

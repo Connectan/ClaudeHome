@@ -224,7 +224,7 @@
     <string name="tidied">Ícones alinhados</string>
     <string name="island_toys">Toys</string>
     <string name="glyph_toy">Mostrar o Glyph Toy em execução</string>
-    <string name="glyph_toy_sub">Verificado uma vez por segundo enquanto o celular está desbloqueado e a tela ligada</string>
+    <string name="glyph_toy_sub">Verificado ao pressionar o botão Glyph e uma vez ao desbloquear o celular</string>
     <string name="glyph_toy_locked">Requer DUMP e acesso ao uso, concedidos de um computador com adb</string>
     <string name="glyph_toy_manage">Abrir Glyph Toys</string>
     <string name="island_fade">Tempo de esmaecimento ao desligar a tela</string>

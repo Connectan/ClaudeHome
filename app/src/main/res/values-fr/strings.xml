@@ -224,7 +224,7 @@
     <string name="tidied">Icônes alignées</string>
     <string name="island_toys">Toys</string>
     <string name="glyph_toy">Afficher le Glyph Toy en cours</string>
-    <string name="glyph_toy_sub">Vérifié une fois par seconde lorsque le téléphone est déverrouillé et l’écran allumé</string>
+    <string name="glyph_toy_sub">Vérifié lors d’un appui sur le bouton Glyph, et une fois au déverrouillage du téléphone</string>
     <string name="glyph_toy_locked">Nécessite DUMP et l’accès aux données d’utilisation, accordés depuis un ordinateur avec adb</string>
     <string name="glyph_toy_manage">Ouvrir Glyph Toys</string>
     <string name="island_fade">Durée du fondu à l’extinction de l’écran</string>

@@ -224,7 +224,7 @@
     <string name="tidied">아이콘을 정렬했습니다</string>
     <string name="island_toys">Toys</string>
     <string name="glyph_toy">실행 중인 Glyph Toy 표시</string>
-    <string name="glyph_toy_sub">휴대전화 잠금이 해제되고 화면이 켜져 있는 동안 1초에 한 번 확인합니다</string>
+    <string name="glyph_toy_sub">Glyph 버튼을 누를 때와 휴대전화 잠금을 해제할 때 확인합니다</string>
     <string name="glyph_toy_locked">DUMP 및 사용 기록 접근 권한이 필요하며, 컴퓨터에서 adb로 부여해야 합니다</string>
     <string name="glyph_toy_manage">Glyph Toys 열기</string>
     <string name="island_fade">화면이 꺼질 때 사라지는 시간</string>

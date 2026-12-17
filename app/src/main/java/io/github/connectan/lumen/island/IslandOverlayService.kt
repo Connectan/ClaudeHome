@@ -28,6 +28,7 @@ import androidx.core.content.ContextCompat
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.KeyEvent
 import android.view.Gravity
 import android.view.View
 import android.view.animation.AccelerateInterpolator
@@ -68,9 +69,10 @@ class IslandOverlayService : AccessibilityService() {
     private var wasPlaying = false
     private val torches = HashSet<String>()
     private var hotspot = false
-    /** Nothing edition: the toy running now, and the loop that looks for it while the screen is in use. */
+    /** Nothing edition: the toy running now, and the look for it that is under way (if any). */
     private var toy: GlyphToy? = null
-    private var toyWatch: Job? = null
+    private var toyOn = false
+    private var toyCheck: Job? = null
     /** The pill window is only the invisible swipe spot at the moment. */
     private var spotOnly = false
     private val foldMascot = Runnable { IslandBus.mascot = Mascot.AWAY }
@@ -148,6 +150,15 @@ class IslandOverlayService : AccessibilityService() {
         // Subscribed only while the card is open: a tap in the widget brought its app to the front.
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         if (event.packageName?.toString() == sheetPkg && event.className?.contains("Activity") == true) collapse()
+    }
+
+    /**
+     * Nothing edition only (the other edition's service does not ask to hear keys). Every key is passed
+     * on untouched; the Glyph button is the one the toy look is tied to. Quick: the system waits for this.
+     */
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (BuildConfig.NOTHING && event.scanCode == GLYPH_SCAN_CODE && event.repeatCount == 0) main.post { glyphButton() }
+        return false
     }
 
     override fun onInterrupt() = Unit
@@ -464,24 +475,36 @@ class IslandOverlayService : AccessibilityService() {
     }
 
     /**
-     * Looks for a running toy once a second, and only while the phone is unlocked with the
-     * screen on: nothing announces that a toy started or stopped.
+     * Whether toys are looked for at all: only while the phone is unlocked with the screen on. Coming
+     * into that state, one look; after that, only when the Glyph button is pressed (nothing announces
+     * a toy starting or stopping, and there is no loop running in between).
      */
     private fun watchToys(on: Boolean) {
         val wanted = BuildConfig.NOTHING && on && settings.glyphToy && GlyphToys.allowed(this)
-        if (wanted == (toyWatch != null)) return
-        toyWatch?.cancel()
-        toyWatch = null
+        if (wanted == toyOn) return
+        toyOn = wanted
+        toyCheck?.cancel()
+        toyCheck = null
         if (!wanted) { toy = null; return }
-        toyWatch = scope?.launch {
-            var packages = emptyList<String>()
-            var tick = 0
-            while (true) {
-                // The button's list changes rarely: read it on starting, then once in a while.
-                if (tick++ % TOY_LIST_EVERY == 0) packages = withContext(Dispatchers.IO) { GlyphToys.packages(this@IslandOverlayService) }
+        lookForToy(0L)
+    }
+
+    /** The Glyph button (scan code 251) was pressed or let go: the toy it started takes a moment to be bound. */
+    private fun glyphButton() {
+        if (toyOn) lookForToy(400L, 1200L, 2500L)
+    }
+
+    /** Looks for the running toy after each of these times (ms from now), and shows what it finds. */
+    private fun lookForToy(vararg after: Long) {
+        toyCheck?.cancel()
+        toyCheck = scope?.launch {
+            val packages = withContext(Dispatchers.IO) { GlyphToys.packages(this@IslandOverlayService) }
+            var last = 0L
+            for (at in after) {
+                delay(at - last)
+                last = at
                 val now = withContext(Dispatchers.IO) { GlyphToys.running(this@IslandOverlayService, packages) }
                 if (now?.component != toy?.component) { toy = now; refresh() }
-                delay(TOY_CHECK_MS)
             }
         }
     }
@@ -504,9 +527,9 @@ class IslandOverlayService : AccessibilityService() {
     private companion object {
         /** The longest the island waits for the mascot to get back in. */
         const val RETURN_LIMIT_MS = 1500L
-        const val TOY_CHECK_MS = 1000L
-        const val TOY_LIST_EVERY = 60
         const val WIDGET_DP = 280
+        /** The Glyph button on Nothing phones. */
+        const val GLYPH_SCAN_CODE = 251
         const val AP_CHANGED = "android.net.wifi.WIFI_AP_STATE_CHANGED"
         const val AP_ENABLED = 13
         /** A paused player stays reachable this long, then the island leaves. */

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nothing edition. No event types, no window content: the service only owns the overlay window. (It
+     asks for window-opened events at run time, only while its card is open.) It also hears key presses,
+     but acts on one only: the Glyph button (scan code 251), to look for the toy it started. Nothing else
+     is read or kept, and every key goes on to the app in front as before. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRequestFilterKeyEvents"
+    android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/island_service_desc"
+    android:notificationTimeout="1000" />

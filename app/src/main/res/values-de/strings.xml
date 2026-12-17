@@ -224,7 +224,7 @@
     <string name="tidied">Symbole ausgerichtet</string>
     <string name="island_toys">Toys</string>
     <string name="glyph_toy">Laufenden Glyph Toy anzeigen</string>
-    <string name="glyph_toy_sub">Einmal pro Sekunde geprüft, solange das Telefon entsperrt und der Bildschirm an ist</string>
+    <string name="glyph_toy_sub">Wird geprüft, wenn du die Glyph-Taste drückst, und einmal beim Entsperren des Telefons</string>
     <string name="glyph_toy_locked">Benötigt DUMP- und Nutzungszugriff, die von einem Computer per adb erteilt werden</string>
     <string name="glyph_toy_manage">Glyph Toys öffnen</string>
     <string name="island_fade">Ausblendzeit beim Ausschalten des Bildschirms</string>
