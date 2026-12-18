@@ -13,6 +13,8 @@ import io.github.connectan.lumen.data.containsApp
 import io.github.connectan.lumen.data.normalized
 import io.github.connectan.lumen.data.removePackage
 import io.github.connectan.lumen.icons.IconCache
+import io.github.connectan.lumen.mascot.Pet
+import io.github.connectan.lumen.mascot.PetSkin
 import io.github.connectan.lumen.search.SearchIndexer
 import io.github.connectan.lumen.system.WidgetHostManager
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +32,8 @@ class LumenApp : Application() {
     override fun onCreate() {
         super.onCreate()
         graph = Graph(this)
+        // A build may carry its own look for the companion (kept out of the public source).
+        Pet.skin = runCatching { Class.forName("io.github.connectan.lumen.local.CrossPetSkin").getDeclaredConstructor().newInstance() as PetSkin }.getOrNull()
     }
 
     override fun onTrimMemory(level: Int) {

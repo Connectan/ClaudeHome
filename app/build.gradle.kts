@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.connectan.lumen"
         minSdk = 29
         targetSdk = 34
-        versionCode = 15
-        versionName = "3.2"
+        versionCode = 16
+        versionName = "3.3"
         resourceConfigurations += listOf("en", "ja", "zh-rCN", "zh-rTW", "ko", "es", "fr", "de", "pt-rBR", "ru")
     }
 
@@ -37,10 +37,26 @@ android {
         create("nothing") {
             dimension = "edition"
             applicationIdSuffix = ".nothing"
-            versionCode = 3
-            versionName = "1.2"
+            versionCode = 4
+            versionName = "1.3"
             buildConfigField("boolean", "NOTHING", "true")
         }
+    }
+
+    // Local-only extras (git-ignored, never uploaded): built in only with -PcrossPet, so a normal build,
+    // the kind that goes into a release, never carries them.
+    if (providers.gradleProperty("crossPet").isPresent && file("src/crosspet").isDirectory) {
+        sourceSets.getByName("main") {
+            java.srcDir("src/crosspet/java")
+            assets.srcDir("src/crosspet/assets")
+        }
+        // A separate app (its own id and name), so it sits beside the public build instead of replacing it.
+        defaultConfig {
+            versionNameSuffix = "-claude"
+            applicationIdSuffix = ".claude"
+        }
+        sourceSets.maybeCreate("localStandard").res.srcDir("src/crosspet/res-standard")
+        sourceSets.maybeCreate("localNothing").res.srcDir("src/crosspet/res-nothing")
     }
 
     buildTypes {

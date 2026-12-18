@@ -21,11 +21,29 @@ enum class Mark(val rows: List<String>) {
 }
 
 /**
+ * Another way to draw the companion, found at run time by [Pet] when a build carries one (see LumenApp).
+ * Taller or wider than the pixel one: [aspect] is its height over its width.
+ */
+interface PetSkin {
+    val aspect: Float
+    fun draw(
+        context: Context, c: Canvas, cx: Float, ground: Float, size: Float, stride: Float, squash: Float, face: Float,
+        shut: Boolean, alpha: Float, wave: Float, spin: Float, startled: Boolean, happy: Boolean, sit: Float, raise: Float, mark: Mark,
+    )
+}
+
+/**
  * The island's companion: the user's own picture, read back onto its 12 x 8 pixel grid
  * (assets/pet.png) so both sides match, and drawn in parts: body, arms, four legs and eyes.
  */
 object Pet {
-    const val ASPECT = 8f / 12f
+    private const val PIXEL_ASPECT = 8f / 12f
+
+    /** Set once at start-up when this build has another look for it. */
+    var skin: PetSkin? = null
+
+    /** Height over width of whatever is drawn. */
+    val aspect: Float get() = skin?.aspect ?: PIXEL_ASPECT
 
     private var art: Bitmap? = null
     private var eyeColor = 0
@@ -58,7 +76,15 @@ object Pet {
         context: Context, c: Canvas, cx: Float, ground: Float, size: Float, stride: Float = 0f, squash: Float = 0f,
         face: Float = 0f, shut: Boolean = false, alpha: Float = 1f, wave: Float = 0f, spin: Float = 0f, startled: Boolean = false,
         happy: Boolean = false, sit: Float = 0f, raise: Float = 0f, mark: Mark = Mark.NONE, markAge: Float = 0f,
+        skinned: Boolean = true,
     ) {
+        val other = if (skinned) skin else null
+        if (other != null) {
+            other.draw(context, c, cx, ground, size, stride, squash, face, shut, alpha, wave, spin, startled, happy, sit, raise, mark)
+            val u = size / 12f
+            if (mark != Mark.NONE) drawMark(c, mark, cx + 3 * u, ground - size * other.aspect - markAge * 3 * u, u * 0.8f, alpha * (1f - markAge * markAge))
+            return
+        }
         val b = load(context)
         val a = (255 * alpha.coerceIn(0f, 1f)).toInt()
         pixels.alpha = a

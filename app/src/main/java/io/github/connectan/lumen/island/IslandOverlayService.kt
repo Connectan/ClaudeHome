@@ -14,6 +14,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.widget.FrameLayout
 import android.app.KeyguardManager
+import android.database.ContentObserver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -73,6 +74,13 @@ class IslandOverlayService : AccessibilityService() {
     private var toy: GlyphToy? = null
     private var toyOn = false
     private var toyCheck: Job? = null
+    /** When Home last came to the front and looked for a toy (so that coming back often costs nothing). */
+    private var homeLook = 0L
+    private var wasHome = false
+    /** Nothing's toy manager changed something: look again. No loop, only the system telling us. */
+    private val toyChange = object : ContentObserver(main) {
+        override fun onChange(selfChange: Boolean) { if (toyOn) lookForToy(300L, 1200L) }
+    }
     /** The pill window is only the invisible swipe spot at the moment. */
     private var spotOnly = false
     private val foldMascot = Runnable { IslandBus.mascot = Mascot.AWAY }
@@ -119,6 +127,7 @@ class IslandOverlayService : AccessibilityService() {
             addAction(Intent.ACTION_USER_PRESENT)
         })
         IslandBus.listener = { refresh() }
+        if (BuildConfig.NOTHING) runCatching { contentResolver.registerContentObserver(GlyphToys.PROVIDER, true, toyChange) }
         getSystemService(CameraManager::class.java).registerTorchCallback(torch, main)
         // Sticky where the system keeps the last state; otherwise the next change tells.
         ContextCompat.registerReceiver(this, accessPoint, IntentFilter(AP_CHANGED), ContextCompat.RECEIVER_EXPORTED)
@@ -134,6 +143,7 @@ class IslandOverlayService : AccessibilityService() {
         scope?.cancel(); scope = null
         IslandBus.listener = null
         runCatching { unregisterReceiver(screen) }
+        runCatching { contentResolver.unregisterContentObserver(toyChange) }
         runCatching { unregisterReceiver(accessPoint) }
         getSystemService(CameraManager::class.java).unregisterTorchCallback(torch)
         main.removeCallbacksAndMessages(null)
@@ -212,6 +222,13 @@ class IslandOverlayService : AccessibilityService() {
         // Back on before the fade finished.
         for (v in listOfNotNull(pill, sheet)) { v.animate().cancel(); v.alpha = 1f }
         watchToys(!locked && settings.island)
+        // Back on Home (say, from Nothing's toy manager, which does not always tell anyone): one more look.
+        val home = IslandBus.home
+        if (home && !wasHome && toyOn && SystemClock.elapsedRealtime() - homeLook > HOME_LOOK_GAP_MS) {
+            homeLook = SystemClock.elapsedRealtime()
+            lookForToy(300L)
+        }
+        wasHome = home
         val content = content()
         if (!content.something) dismissed = false
         val mascotHere = settings.mascot && IslandBus.home
@@ -528,6 +545,8 @@ class IslandOverlayService : AccessibilityService() {
         /** The longest the island waits for the mascot to get back in. */
         const val RETURN_LIMIT_MS = 1500L
         const val WIDGET_DP = 280
+        /** Coming back to Home looks for a toy at most this often. */
+        const val HOME_LOOK_GAP_MS = 10_000L
         /** The Glyph button on Nothing phones. */
         const val GLYPH_SCAN_CODE = 251
         const val AP_CHANGED = "android.net.wifi.WIFI_AP_STATE_CHANGED"

@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -46,6 +47,7 @@ import io.github.connectan.lumen.data.normalized
 import io.github.connectan.lumen.icons.IconSpec
 import io.github.connectan.lumen.system.Sys
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun LauncherRoot(state: LauncherState, settings: LumenSettings, wallpaperDarkText: Boolean, window: Window) {
@@ -209,17 +211,22 @@ fun LauncherRoot(state: LauncherState, settings: LumenSettings, wallpaperDarkTex
     BackHandler { state.onBack() }
 
     // Holding a dragged icon at the screen edge turns the page (one-shot delay, only while dragging).
+    // The turn runs in its own scope: if the finger leaves the edge (or the page counter ticks over
+    // halfway) while the pager is moving, this effect restarts, and a turn that belonged to it would be
+    // cut off there, leaving the pages stuck between two.
+    val turnScope = rememberCoroutineScope()
     val edge = drag.edge
-    LaunchedEffect(edge, dragActive, pager.currentPage) {
-        if (dragActive && edge != 0) {
+    LaunchedEffect(edge, dragActive) {
+        while (dragActive && edge != 0) {
             delay(550)
             val next = pager.currentPage + edge
-            if (next in sideOffset until pager.pageCount) {
+            if (next !in sideOffset until pager.pageCount) break
+            turnScope.launch {
                 if (state.animationsOff) pager.scrollToPage(next)
                 else pager.animateScrollToPage(next, animationSpec = spring(dampingRatio = 0.86f, stiffness = state.stiff(380f)))
-                state.haptics.tick()
-                state.dragTo(drag.pos)
-            }
+            }.join()
+            state.haptics.tick()
+            state.dragTo(drag.pos)
         }
     }
 

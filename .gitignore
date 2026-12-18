@@ -20,3 +20,7 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+
+# 権利上、GitHub には上げないもの（CrossPet のキャラクター素材と、それを使うローカル専用のコード）
+app/src/crosspet/
+apk-local/

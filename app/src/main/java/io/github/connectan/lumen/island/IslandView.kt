@@ -373,7 +373,7 @@ class IslandView(context: Context, private val isSheet: Boolean) : View(context)
      * second, which is all pixel art needs. Returns the width it takes.
      */
     private fun drawPet(c: Canvas, alpha: Float): Float {
-        val width = pill.height() * 0.68f / Pet.ASPECT
+        val width = pill.height() * 0.68f / Pet.aspect
         // Counted from when it got home, so the cycle starts at its beginning.
         val tick = ((android.os.SystemClock.uptimeMillis() - cameIn) / PET_FRAME_MS % 64).toInt()
         val wave = if (tick in 4..9 || tick in 40..45) (if (tick % 2 == 0) 1f else -0.4f) else 0f
@@ -383,7 +383,7 @@ class IslandView(context: Context, private val isSheet: Boolean) : View(context)
         val raise = if (tick in 56..61) (if (tick % 2 == 0) 1f else 0.6f) else 0f
         // Through the door: up from under the lower edge, or down out of it.
         val rest = pill.bottom - pill.height() * 0.16f
-        val below = pill.bottom + width * Pet.ASPECT
+        val below = pill.bottom + width * Pet.aspect
         val now = android.os.SystemClock.uptimeMillis()
         val coming = (now - cameIn) / PET_DOOR_MS.toFloat()
         val going = (now - wentOut) / PET_DOOR_MS.toFloat()

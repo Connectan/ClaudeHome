@@ -65,7 +65,7 @@ private fun load(ctx: Context, w: Bundled, sample: Int): Bitmap {
         // Low on the screen, between where icons sit and the dock.
         val canvas = Canvas(bitmap)
         val size = bitmap.width * 0.3f
-        Pet.draw(ctx, canvas, bitmap.width * 0.5f, bitmap.height * 0.76f, size)
+        Pet.draw(ctx, canvas, bitmap.width * 0.5f, bitmap.height * 0.76f, size, skinned = false)
     }
     return bitmap
 }

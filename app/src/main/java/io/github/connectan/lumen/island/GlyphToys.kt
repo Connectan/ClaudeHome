@@ -21,7 +21,8 @@ class GlyphToy(val component: ComponentName, val name: String, val icon: Drawabl
 object GlyphToys {
     private const val ACTION = "com.nothing.glyph.TOY"
     private const val MANAGER = "com.nothing.glyph.TOYS_MANAGER"
-    private val PROVIDER by lazy { Uri.parse("content://com.nothing.glyphtoyprovider/glyph_toy") }
+    /** Nothing's toy list: it also says when the list or the chosen toy was changed (from its manager screen). */
+    val PROVIDER by lazy { Uri.parse("content://com.nothing.glyphtoyprovider/glyph_toy") }
     private val LINE = Regex("""intent=\{act=com\.nothing\.glyph\.TOY [^}]*cmp=([\w.]+)/([\w.$]+)""")
     private var seen: GlyphToy? = null
 

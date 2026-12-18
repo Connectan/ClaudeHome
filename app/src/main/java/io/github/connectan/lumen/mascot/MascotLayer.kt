@@ -121,7 +121,7 @@ class PetControl {
     fun hit(p: Offset): Boolean {
         val at = screenAt()
         if (!touchable || covered() || at == Offset.Unspecified || (pose.onCard && at.y <= listTop())) return false
-        val h = width * Pet.ASPECT
+        val h = width * Pet.aspect
         val slack = width * 0.2f
         return p.x in (at.x - width / 2 - slack)..(at.x + width / 2 + slack) && p.y in (at.y - h - slack)..(at.y + slack / 4)
     }
@@ -150,7 +150,7 @@ fun Modifier.petTouch(pet: PetControl): Modifier = pointerInput(pet) {
                 pet.leaveCard()
                 pet.act = PetAct.HELD
             }
-            if (held) pet.pose.at = change.position + Offset(0f, pet.width * Pet.ASPECT * 0.6f)
+            if (held) pet.pose.at = change.position + Offset(0f, pet.width * Pet.aspect * 0.6f)
         }
         if (held) {
             val v = tracker.calculateVelocity()
@@ -259,7 +259,7 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
             return@LaunchedEffect
         }
 
-        val height = size * Pet.ASPECT
+        val height = size * Pet.aspect
         fun dp(v: Float) = with(density) { v.dp.toPx() }
         fun screenTop(): Float {
             val at = IntArray(2)
@@ -267,7 +267,7 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
             return IslandBus.pill.bottom - at[1]
         }
         /** Under the island with its head at the island's lower edge: the door, never behind it. */
-        val inHouse = IslandBus.pill.height() * 0.68f / Pet.ASPECT / size
+        val inHouse = IslandBus.pill.height() * 0.68f / Pet.aspect / size
         fun door(): Offset {
             val at = IntArray(2)
             view.getLocationOnScreen(at)
@@ -787,7 +787,7 @@ fun MascotLayer(state: LauncherState, enabled: Boolean, pet: PetControl) {
             }) { drawIntoCanvas {
                 val body = size * pose.scale
                 Pet.draw(
-                    view.context, it.nativeCanvas, at.x + pose.shift * body, at.y - pose.lift * body * Pet.ASPECT, body,
+                    view.context, it.nativeCanvas, at.x + pose.shift * body, at.y - pose.lift * body * Pet.aspect, body,
                     pose.stride, pose.squash, pose.face, pose.shut, wave = pose.wave, spin = pose.spin, startled = pose.startled,
                     happy = pose.happy, sit = pose.sit, raise = pose.raise, mark = pose.mark, markAge = pose.markAge,
                 )
