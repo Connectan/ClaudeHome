@@ -1,6 +1,6 @@
 # Lumen（Claude Home 省電力版）
 
-**省電力を最優先**にした Android ランチャーです（パッケージ `io.github.connectan.lumen`）。
+**省電力を最優先**にした Android ランチャーです（パッケージ `com.connectan.claudehome`）。
 
 ## 方針
 - Google Play Services / Firebase / 広告 / 解析 SDK なし。INTERNET 権限なし
@@ -53,15 +53,15 @@ gradlew assembleRelease
 
 | 版 | ID | バージョン | 違い |
 |---|---|---|---|
-| Claude Home | `io.github.connectan.lumen` | Beta3.0(Open1.0) | 標準版 |
-| Claude Home Feat.Nothing | `io.github.connectan.lumen.nothing` | Beta1.0 | Glyph風アイコン、コラボ壁紙、起動中の Glyph Toy をスカイライトに表示 |
+| Claude Home | `com.connectan.claudehome` | Beta3.0(Open1.0) | 標準版 |
+| Claude Home Feat.Nothing | `com.connectan.claudehome.nothing` | Beta1.0 | Glyph風アイコン、コラボ壁紙、起動中の Glyph Toy をスカイライトに表示 |
 
 ビルド: `./gradlew assembleLocalStandardRelease assembleLocalNothingRelease`
 
 Nothing版の Glyph Toy 表示には、adb で次の付与が必要となる場合があります。
 
 ```bash
-adb shell pm grant io.github.connectan.lumen.nothing android.permission.DUMP
-adb shell pm grant io.github.connectan.lumen.nothing android.permission.PACKAGE_USAGE_STATS
-adb shell appops set io.github.connectan.lumen.nothing GET_USAGE_STATS allow
+adb shell pm grant com.connectan.claudehome.nothing android.permission.DUMP
+adb shell pm grant com.connectan.claudehome.nothing android.permission.PACKAGE_USAGE_STATS
+adb shell appops set com.connectan.claudehome.nothing GET_USAGE_STATS allow
 ```
