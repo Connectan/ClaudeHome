@@ -16,8 +16,8 @@ android {
         applicationId = "com.connectan.claudehome"
         minSdk = 29
         targetSdk = 34
-        versionCode = 19
-        versionName = "4.0"
+        versionCode = 18
+        versionName = "3.4"
         resourceConfigurations += listOf("en", "ja", "zh-rCN", "zh-rTW", "ko", "es", "fr", "de", "pt-rBR", "ru")
     }
 
@@ -37,8 +37,8 @@ android {
         create("nothing") {
             dimension = "edition"
             applicationIdSuffix = ".nothing"
-            versionCode = 7
-            versionName = "2.0"
+            versionCode = 6
+            versionName = "1.4"
             buildConfigField("boolean", "NOTHING", "true")
         }
     }

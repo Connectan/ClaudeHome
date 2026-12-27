@@ -65,8 +65,8 @@ gradlew assembleRelease
 
 | 版 | ID | バージョン | 違い |
 |---|---|---|---|
-| Claude Home | `com.connectan.claudehome` | 4.0 | 標準版 |
-| Claude Home Feat.Nothing | `com.connectan.claudehome.nothing` | 2.0 | Glyph風アイコン、コラボ壁紙、起動中の Glyph Toy をスカイライトに表示 |
+| Claude Home | `com.connectan.claudehome` | 3.4 | 標準版 |
+| Claude Home Feat.Nothing | `com.connectan.claudehome.nothing` | 1.4 | Glyph風アイコン、コラボ壁紙、起動中の Glyph Toy をスカイライトに表示 |
 
 ビルド: `./gradlew assembleLocalStandardRelease assembleLocalNothingRelease`
 
