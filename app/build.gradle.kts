@@ -13,11 +13,11 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.connectan.claudehome"
+        applicationId = "io.github.connectan.lumen"
         minSdk = 29
         targetSdk = 34
-        versionCode = 17
-        versionName = "3.4"
+        versionCode = 16
+        versionName = "3.3"
         resourceConfigurations += listOf("en", "ja", "zh-rCN", "zh-rTW", "ko", "es", "fr", "de", "pt-rBR", "ru")
     }
 
@@ -37,8 +37,8 @@ android {
         create("nothing") {
             dimension = "edition"
             applicationIdSuffix = ".nothing"
-            versionCode = 5
-            versionName = "1.4"
+            versionCode = 4
+            versionName = "1.3"
             buildConfigField("boolean", "NOTHING", "true")
         }
     }
