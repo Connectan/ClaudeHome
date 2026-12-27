@@ -233,5 +233,13 @@
     <string name="sec_language">Language</string>
     <string name="sec_language_sum">Change the app language</string>
     <string name="language_system">System default</string>
+    <string name="drawer_anim">Drawer animation</string>
+    <string name="drawer_speed">Drawer speed</string>
+    <string name="drawer_anim_slide">Slide up</string>
+    <string name="drawer_anim_zoom">Zoom</string>
+    <string name="drawer_anim_fade">Fade</string>
+    <string name="drawer_speed_normal">Normal</string>
+    <string name="drawer_speed_fast">Fast</string>
+    <string name="drawer_speed_fastest">Fastest</string>
 </resources>
 

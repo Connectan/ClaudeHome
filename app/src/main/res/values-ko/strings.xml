@@ -233,4 +233,12 @@
     <string name="sec_language">언어</string>
     <string name="sec_language_sum">앱 언어 변경</string>
     <string name="language_system">시스템 기본값</string>
+    <string name="drawer_anim">서랍 애니메이션</string>
+    <string name="drawer_speed">서랍 속도</string>
+    <string name="drawer_anim_slide">위로 슬라이드</string>
+    <string name="drawer_anim_zoom">확대</string>
+    <string name="drawer_anim_fade">페이드</string>
+    <string name="drawer_speed_normal">보통</string>
+    <string name="drawer_speed_fast">빠르게</string>
+    <string name="drawer_speed_fastest">가장 빠르게</string>
 </resources>

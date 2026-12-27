@@ -36,7 +36,7 @@ data class IconSpec(
     val glyph: Boolean = false,
 ) {
     val key: String = buildString {
-        append("r2-") // drawing rules changed: redraw cached icons
+        append("r3-") // drawing rules changed: redraw cached icons
         append(shape.ordinal).append('-').append((corner * 100).roundToInt()).append('-').append(sizePx)
         if (mono) append("-m").append(Integer.toHexString(monoBg)).append(Integer.toHexString(monoFg))
         if (glyph) append("-y").append(GlyphIcons.GRID).append('s')
@@ -80,6 +80,11 @@ object IconRenderer {
                 mono.bounds = b
                 mono.colorFilter = PorterDuffColorFilter(spec.monoFg, PorterDuff.Mode.SRC_IN)
                 mono.draw(c)
+            } else if (spec.mono) {
+                // No themed layer of its own: one is worked out from the artwork.
+                val art = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+                layers(Canvas(art), d, b)
+                autoMono(c, art, s, glass, spec, level)
             } else if (roundLogo && fillsCorners(d, s, b)) {
                 // The circle out of the artwork, with a margin, on a white plate of the icon's shape.
                 plate(c, s, glass, spec, level) { c.drawColor(Color.WHITE) }
@@ -207,6 +212,14 @@ object IconRenderer {
         d.draw(Canvas(tmp))
         val plateColor = edgeColor(tmp)
         val glass = spec.glass != GlassStyle.NONE
+        if (spec.mono) {
+            c.save()
+            c.clipPath(clip)
+            if (glass) glassBase(c, s, spec, l)
+            autoMono(c, tmp, s, glass, spec, l)
+            c.restore()
+            return
+        }
         c.save()
         c.clipPath(clip)
         if (glass) glassBase(c, s, spec, l)
@@ -216,6 +229,31 @@ object IconRenderer {
         c.drawBitmap(tmp, null, RectF(off, off, off + inner, off + inner), filter)
         c.restore()
         tmp.recycle()
+    }
+
+    /**
+     * A themed icon for an app that ships none. A logo on a flat colour becomes its own shape in the
+     * theme's colour; a picture (a game's character) is redrawn in shades between the two theme colours.
+     * [art] is recycled.
+     */
+    private fun autoMono(c: Canvas, art: Bitmap, s: Int, glass: Boolean, spec: IconSpec, l: Float) {
+        val px = IntArray(s * s)
+        art.getPixels(px, 0, s, 0, 0, s, s)
+        art.recycle()
+        val shape = MonoArt.logo(px, s)
+        plate(c, s, glass, spec, l) { c.drawColor(spec.monoBg) }
+        val out = if (shape != null) {
+            IntArray(px.size) { (spec.monoFg and 0x00FFFFFF) or (shape[it] shl 24) }
+        } else {
+            MonoArt.shades(px, spec.monoBg, spec.monoFg)
+        }
+        val b = Bitmap.createBitmap(out, s, s, Bitmap.Config.ARGB_8888)
+        // A free-standing logo has no margin of its own.
+        val scale = if (shape != null && MonoArt.touchesEdge(shape, s)) 0.82f else 1f
+        val inner = s * scale
+        val off = (s - inner) / 2f
+        c.drawBitmap(b, null, RectF(off, off, off + inner, off + inner), filter)
+        b.recycle()
     }
 
     /** Average color just inside the outline of the icon's opaque area. */

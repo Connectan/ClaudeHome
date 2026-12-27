@@ -39,6 +39,7 @@ import io.github.connectan.lumen.ui.LumenTheme
 import io.github.connectan.lumen.ui.Screen
 import io.github.connectan.lumen.ui.WidgetActions
 import io.github.connectan.lumen.ui.WidgetTarget
+import io.github.connectan.lumen.island.AppGuard
 import io.github.connectan.lumen.island.IslandBus
 import java.util.Locale
 import kotlin.math.ceil
@@ -141,6 +142,7 @@ class MainActivity : ComponentActivity(), WidgetActions {
 
     override fun onStop() {
         graph.widgets.stopListening()
+        AppGuard.left()
         super.onStop()
     }
 
@@ -149,6 +151,7 @@ class MainActivity : ComponentActivity(), WidgetActions {
         state?.systemAnimationsOff = Sys.animationsOff(this)
         boost(SETTLE_MS) // returning from an app animates too
         IslandBus.home = true
+        AppGuard.resume(this) // back from PayPay: accessibility as it was
     }
 
     override fun onPause() {

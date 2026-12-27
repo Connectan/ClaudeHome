@@ -1,5 +1,7 @@
 package io.github.connectan.lumen.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import io.github.connectan.lumen.BuildConfig
 
 import android.content.res.Configuration
@@ -164,6 +166,7 @@ fun LauncherRoot(state: LauncherState, settings: LumenSettings, wallpaperDarkTex
         Modifier
             .fillMaxSize()
             .onSizeChanged { state.rootSize = it }
+            .then(HomeExtras.dock?.touch(state, settings.mascot) ?: Modifier)
             .petTouch(pet)
             .dragObserver(state),
     ) {
@@ -179,9 +182,13 @@ fun LauncherRoot(state: LauncherState, settings: LumenSettings, wallpaperDarkTex
             ),
         ) {
             HomeScreen(state, settings, apps, panes, panesShown, layout, preview, pager, spec, labelColor)
-            MascotLayer(state, settings.mascot && settings.island, pet)
+            MascotLayer(state, settings.mascot && settings.island && HomeExtras.dock == null, pet)
+            HomeExtras.dock?.Overlay(state, settings.mascot)
         }
-        if (drawerShown) Drawer(state, settings, apps, spec, blurOn)
+        // Built once, a moment after start, so opening only has to move it — not build it first.
+        var warm by remember { mutableStateOf(false) }
+        LaunchedEffect(apps.loaded) { if (apps.loaded) { delay(900); warm = true } }
+        if (warm || drawerShown) Drawer(state, settings, apps, spec, blurOn)
 
         val open = state.folder
         if (open != null) {

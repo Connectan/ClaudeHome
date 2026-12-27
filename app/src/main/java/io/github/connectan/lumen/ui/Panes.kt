@@ -37,7 +37,10 @@ fun panesOf(
         val free = cols * (half - widgets.sumOf { minOf(it.rows, half) })
         Pane(page, widgets, half, slot, free).also { slot += free }
     }
-    // Under free placement an icon can sit far down the page with nothing before it.
-    val filled = if (free) p.grid(rows, cols).size else p.items.size
-    if (!compact) panes else panes.filterIndexed { i, pane -> i == 0 || pane.widgets.isNotEmpty() || filled > pane.start }
+    if (!compact) return@flatMapIndexed panes
+    // Under free placement an icon can sit far down the page with nothing before it: then it is the
+    // first half that is empty, and keeping it would push the side card off a sideways Home.
+    val slots = if (free) p.grid(rows, cols) else p.items
+    val shown = panes.filter { pane -> pane.widgets.isNotEmpty() || (pane.start until pane.start + pane.count).any { slots.getOrNull(it) != null } }
+    shown.ifEmpty { panes.take(1) }
 }

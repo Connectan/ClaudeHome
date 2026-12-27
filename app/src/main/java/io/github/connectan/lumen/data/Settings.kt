@@ -25,6 +25,8 @@ import kotlinx.serialization.Serializable
 @Serializable enum class GestureAction { NONE, DRAWER, SEARCH, NOTIFICATIONS, SETTINGS, RECENTS }
 @Serializable enum class LabelColor { AUTO, LIGHT, DARK }
 @Serializable enum class MotionSpeed { SLOW, NORMAL, FAST }
+@Serializable enum class DrawerSpeed { NORMAL, FAST, FASTEST }
+@Serializable enum class DrawerAnim { SLIDE, ZOOM, FADE }
 /** Surface style: flat panels (default), frosted glass, or clear "liquid" glass. */
 @Serializable enum class GlassStyle { NONE, FROSTED, LIQUID }
 
@@ -89,6 +91,8 @@ data class LumenSettings(
     /** App icons follow the glass style too (rendered once into the icon cache). */
     val glassIcons: Boolean = true,
     val motion: MotionSpeed = MotionSpeed.NORMAL,
+    val drawerSpeed: DrawerSpeed = DrawerSpeed.FAST,
+    val drawerAnim: DrawerAnim = DrawerAnim.SLIDE,
     val reduceMotion: Boolean = false,
 ) {
     fun sanitized() = copy(
@@ -173,6 +177,8 @@ class SettingsStore(ctx: Context) {
         val glassLevel = floatPreferencesKey("glass_level")
         val glassIcons = booleanPreferencesKey("glass_icons")
         val motion = stringPreferencesKey("motion")
+        val drawerSpeed = stringPreferencesKey("drawer_speed")
+        val drawerAnim = stringPreferencesKey("drawer_anim")
         val reduceMotion = booleanPreferencesKey("reduce_motion")
     }
 
@@ -235,6 +241,8 @@ class SettingsStore(ctx: Context) {
             glassLevel = p[K.glassLevel] ?: d.glassLevel,
             glassIcons = p[K.glassIcons] ?: d.glassIcons,
             motion = p.enum(K.motion, d.motion),
+            drawerSpeed = p.enum(K.drawerSpeed, d.drawerSpeed),
+            drawerAnim = p.enum(K.drawerAnim, d.drawerAnim),
             reduceMotion = p[K.reduceMotion] ?: d.reduceMotion,
         ).sanitized()
     }
@@ -281,6 +289,8 @@ class SettingsStore(ctx: Context) {
         p[K.glassLevel] = s.glassLevel
         p[K.glassIcons] = s.glassIcons
         p[K.motion] = s.motion.name
+        p[K.drawerSpeed] = s.drawerSpeed.name
+        p[K.drawerAnim] = s.drawerAnim.name
         p[K.reduceMotion] = s.reduceMotion
     }
 }

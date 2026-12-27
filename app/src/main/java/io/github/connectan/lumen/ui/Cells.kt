@@ -1,5 +1,11 @@
 package io.github.connectan.lumen.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.core.animate
+import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -159,6 +165,7 @@ fun AppCell(
             Modifier
                 .size(iconDp)
                 .then(if (source == Source.PAGE) Modifier.perch(state, item.id) else Modifier)
+                .then(if (source.inLayout) Modifier.landing(state, item.id) else Modifier)
                 .graphicsLayer { scaleX = scale; scaleY = scale }
                 .onPlaced { holder.coords = it }
                 .iconGestures(
@@ -196,6 +203,7 @@ fun FolderCell(
             Modifier
                 .size(iconDp)
                 .then(if (source == Source.PAGE) Modifier.perch(state, folder.id) else Modifier)
+                .then(if (source.inLayout) Modifier.landing(state, folder.id) else Modifier)
                 .graphicsLayer { scaleX = scale; scaleY = scale }
                 .onPlaced { holder.coords = it }
                 .iconGestures(
@@ -252,4 +260,33 @@ fun PageIndicator(
             drawCircle(lerp(inactive.copy(alpha = inactive.alpha * 0.4f), active, d), r, Offset(step * i + step / 2f, size.height / 2f))
         }
     }
+}
+
+/** Flies an icon that was just dropped from under the finger into its cell. Runs once; idle costs nothing. */
+@Composable
+private fun Modifier.landing(state: LauncherState, id: String): Modifier {
+    val fly = remember { Fly() }
+    val scope = rememberCoroutineScope()
+    return onPlaced { c ->
+        val l = state.landed
+        if (l != null && l.id == id && SystemClock.uptimeMillis() - l.at < 600) {
+            state.landed = null
+            fly.from = l.topLeft - c.positionInRoot()
+            fly.left = 1f
+            scope.launch {
+                animate(1f, 0f, animationSpec = spring(dampingRatio = 0.72f, stiffness = state.stiff(520f), visibilityThreshold = 0.002f)) { v, _ -> fly.left = v }
+            }
+        }
+    }.graphicsLayer {
+        val k = fly.left
+        translationX = fly.from.x * k
+        translationY = fly.from.y * k
+        scaleX = 1f + 0.18f * k
+        scaleY = scaleX
+    }
+}
+
+private class Fly {
+    var from = Offset.Zero
+    var left by mutableFloatStateOf(0f)
 }

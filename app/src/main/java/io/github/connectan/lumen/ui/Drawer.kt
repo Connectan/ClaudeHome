@@ -1,5 +1,10 @@
 package io.github.connectan.lumen.ui
 
+import io.github.connectan.lumen.data.DrawerAnim
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -141,16 +146,38 @@ fun Drawer(state: LauncherState, settings: LumenSettings, apps: AppsSnapshot, sp
     val navPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
+    // The drawer stays built while shut, so what closing used to throw away is reset here.
+    val focusManager = LocalFocusManager.current
+    val shut by remember { derivedStateOf { state.drawer.value == 0f } }
+    LaunchedEffect(shut) {
+        if (shut) {
+            keyboard?.hide()
+            focusManager.clearFocus()
+            gridState.scrollToItem(0)
+        }
+    }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // Not placed while shut: nothing of it is drawn or can be touched.
+    BoxWithConstraints(
+        Modifier.fillMaxSize().layout { m, c ->
+            val p = m.measure(c)
+            layout(p.width, p.height) { if (!shut) p.place(0, 0) }
+        },
+    ) {
         val h = constraints.maxHeight.toFloat()
         Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    val v = state.drawer.value
-                    translationY = (1f - v) * h * 0.3f
-                    alpha = v.coerceIn(0f, 1f)
+                    val v = state.drawer.value.coerceIn(0f, 1f)
+                    when (settings.drawerAnim) {
+                        DrawerAnim.SLIDE -> translationY = (1f - v) * h * 0.22f
+                        DrawerAnim.ZOOM -> { scaleX = 0.9f + 0.1f * v; scaleY = scaleX }
+                        DrawerAnim.FADE -> Unit
+                    }
+                    alpha = v
+                    // No off-screen buffer for the fade: less work for the GPU on every frame.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
                 // Opacity is the user's choice (0–100 %), on top of the optional blur.
                 .drawerGlass(settings.drawerOpacity)

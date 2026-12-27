@@ -233,4 +233,12 @@
     <string name="sec_language">Язык</string>
     <string name="sec_language_sum">Сменить язык приложения</string>
     <string name="language_system">Системный</string>
+    <string name="drawer_anim">Анимация списка</string>
+    <string name="drawer_speed">Скорость списка</string>
+    <string name="drawer_anim_slide">Снизу</string>
+    <string name="drawer_anim_zoom">Увеличение</string>
+    <string name="drawer_anim_fade">Появление</string>
+    <string name="drawer_speed_normal">Обычная</string>
+    <string name="drawer_speed_fast">Быстрая</string>
+    <string name="drawer_speed_fastest">Максимальная</string>
 </resources>

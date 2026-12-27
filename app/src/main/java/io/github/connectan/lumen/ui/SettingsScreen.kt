@@ -1,5 +1,7 @@
 package io.github.connectan.lumen.ui
 
+import io.github.connectan.lumen.data.DrawerAnim
+import io.github.connectan.lumen.data.DrawerSpeed
 import io.github.connectan.lumen.island.GlyphToys
 import android.os.Build
 import android.widget.Toast
@@ -333,6 +335,18 @@ private fun LazyListScope.drawerSection(s: LumenSettings, update: (((LumenSettin
         Card {
             StepperRow(stringResource(R.string.drawer_cols), s.drawerCols, 3..6) { v -> update { it.copy(drawerCols = v) } }
             Divider()
+            ChoiceRow(
+                stringResource(R.string.drawer_anim),
+                listOf(stringResource(R.string.drawer_anim_slide), stringResource(R.string.drawer_anim_zoom), stringResource(R.string.drawer_anim_fade)),
+                DrawerAnim.entries.indexOf(s.drawerAnim),
+            ) { i -> update { it.copy(drawerAnim = DrawerAnim.entries[i]) } }
+            Divider()
+            ChoiceRow(
+                stringResource(R.string.drawer_speed),
+                listOf(stringResource(R.string.drawer_speed_normal), stringResource(R.string.drawer_speed_fast), stringResource(R.string.drawer_speed_fastest)),
+                DrawerSpeed.entries.indexOf(s.drawerSpeed),
+            ) { i -> update { it.copy(drawerSpeed = DrawerSpeed.entries[i]) } }
+            Divider()
             val sorts = DrawerSort.entries
             ChoiceRow(stringResource(R.string.drawer_sort), listOf(stringResource(R.string.sort_name), stringResource(R.string.sort_usage)), sorts.indexOf(s.drawerSort)) { i ->
                 update { it.copy(drawerSort = sorts[i]) }
@@ -592,6 +606,7 @@ private fun LazyListScope.islandSection(s: LumenSettings, update: (((LumenSettin
             }
             Divider()
             ActionRow(stringResource(R.string.mascot_name)) { naming = true }
+            HomeExtras.dock?.let { Divider(); it.SettingsRows(s.mascot) }
             if (BuildConfig.NOTHING) {
                 Divider()
                 val context = LocalContext.current

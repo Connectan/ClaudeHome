@@ -233,4 +233,12 @@
     <string name="sec_language">语言</string>
     <string name="sec_language_sum">更改应用语言</string>
     <string name="language_system">跟随系统</string>
+    <string name="drawer_anim">抽屉动画</string>
+    <string name="drawer_speed">抽屉速度</string>
+    <string name="drawer_anim_slide">上滑</string>
+    <string name="drawer_anim_zoom">缩放</string>
+    <string name="drawer_anim_fade">淡入</string>
+    <string name="drawer_speed_normal">标准</string>
+    <string name="drawer_speed_fast">快速</string>
+    <string name="drawer_speed_fastest">最快</string>
 </resources>

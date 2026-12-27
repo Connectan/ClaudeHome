@@ -5,8 +5,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import io.github.connectan.lumen.BuildConfig
 import io.github.connectan.lumen.R
-import android.graphics.Typeface
-import android.graphics.Paint
 import android.accessibilityservice.AccessibilityService
 import android.app.ActivityOptions
 import android.appwidget.AppWidgetHostView
@@ -67,6 +65,8 @@ class IslandOverlayService : AccessibilityService() {
     private var widgets: IslandWidget? = null
     /** Swiped away: only an invisible spot on the camera is left, to swipe it back. */
     private var dismissed = false
+    /** The mascot was put away along with it, and comes back with it. */
+    private var tucked = false
     private var wasPlaying = false
     private val torches = HashSet<String>()
     private var hotspot = false
@@ -127,6 +127,7 @@ class IslandOverlayService : AccessibilityService() {
             addAction(Intent.ACTION_USER_PRESENT)
         })
         IslandBus.listener = { refresh() }
+        watchWindows(false)
         if (BuildConfig.NOTHING) runCatching { contentResolver.registerContentObserver(GlyphToys.PROVIDER, true, toyChange) }
         getSystemService(CameraManager::class.java).registerTorchCallback(torch, main)
         // Sticky where the system keeps the last state; otherwise the next change tells.
@@ -157,8 +158,11 @@ class IslandOverlayService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Subscribed only while the card is open: a tap in the widget brought its app to the front.
+        // Subscribed only for the apps AppGuard names, and, while the card is open, for any app:
+        // a tap in the widget brought its app to the front.
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        // Opened from somewhere other than Home (a notification, recents): switches this service off too.
+        if (event.packageName?.toString() in AppGuard.PACKAGES && AppGuard.pause(this)) return
         if (event.packageName?.toString() == sheetPkg && event.className?.contains("Activity") == true) collapse()
     }
 
@@ -175,7 +179,10 @@ class IslandOverlayService : AccessibilityService() {
 
     private fun watchWindows(on: Boolean) {
         val info = serviceInfo ?: return
-        info.eventTypes = if (on) AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED else 0
+        val guard = AppGuard.allowed(this)
+        info.eventTypes = if (on || guard) AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED else 0
+        // With the card closed the system only tells about the named apps: nothing else wakes this.
+        info.packageNames = if (on) null else if (guard) AppGuard.PACKAGES.toTypedArray() else null
         serviceInfo = info
     }
 
@@ -188,6 +195,7 @@ class IslandOverlayService : AccessibilityService() {
         IslandContent(
             IslandBus.media?.takeIf { it.playing || it.session == recent }, IslandBus.nav,
             torch = torches.isNotEmpty(), hotspot = hotspot, mascot = mascot(), toy = toy,
+            petHere = settings.mascot && IslandBus.home,
         )
 
     /** The mascot as this window sees it: gone whenever another app is in front. */
@@ -239,25 +247,24 @@ class IslandOverlayService : AccessibilityService() {
             return
         }
         val rect = pillRect()
-        if ((content.torch || content.hotspot || content.toy != null) && content.media == null && content.nav == null) clearCamera(rect, content)
-        if (content.mascot == Mascot.IN && content.something) rect.left -= rect.height() * 1.25f
-        IslandBus.pill.set(rect)
         // Swiped away, or nothing to show on Home with the mascot switched on: only the swipe spot.
         spotOnly = !show || (dismissed && !IslandBus.preview && content.mascot == Mascot.AWAY)
         val p = pill ?: newView(expanded = false).also {
             pill = it
             wm.addView(it, params(if (spotOnly) spot(rect) else rect))
         }
+        fit(p, rect, content)
+        IslandBus.pill.set(rect)
         p.bind(content, rect)
         if (spotOnly) {
             removeSheet()
             p.setWaving(false)
-            p.hide { if (pill === p && spotOnly) wm.updateViewLayout(p, params(spot(pillRect()))) }
+            p.hide { if (pill === p && spotOnly) wm.updateViewLayout(p, params(spot(RectF(IslandBus.pill)))) }
             return
         }
         wm.updateViewLayout(p, params(rect))
         p.show()
-        card?.bind(IslandContent(content.media, content.nav, sheetWidget?.layoutParams?.height?.toFloat() ?: 0f, content.torch, content.hotspot, toy = content.toy), rect)
+        card?.bind(IslandContent(content.media, content.nav, sheetWidget?.layoutParams?.height?.toFloat() ?: 0f, content.torch, content.hotspot, content.mascot, content.toy, content.petHere), rect)
     }
 
     /**
@@ -276,7 +283,9 @@ class IslandOverlayService : AccessibilityService() {
         v.onTorchOff = { torches.toList().forEach { runCatching { getSystemService(CameraManager::class.java).setTorchMode(it, false) } }; collapse() }
         v.onHotspot = { openHotspot() }
         v.onClose = { collapse() }
-        v.onOpenApp = { openApp() }
+        v.onOpenNav = { openApp(route = true) }
+        v.onOpenPlayer = { openApp(route = false) }
+        v.onPet = { tapOpenPet() }
     }
 
     private fun tapPill(x: Float) {
@@ -292,18 +301,32 @@ class IslandOverlayService : AccessibilityService() {
         }
     }
 
+    /** The mascot's place in the open list: send it out onto Home, call it back, or call it in. */
+    private fun tapOpenPet() {
+        when (mascot()) {
+            // The list closes first, so that it is seen jumping out of the island.
+            Mascot.IN -> collapse { if (IslandBus.home) IslandBus.mascot = Mascot.OUT }
+            Mascot.OUT -> { IslandBus.foldAfterReturn = false; IslandBus.mascot = Mascot.RETURNING }
+            Mascot.AWAY -> if (settings.mascot && IslandBus.home) IslandBus.mascot = Mascot.IN
+            Mascot.RETURNING -> Unit
+        }
+    }
+
     /** [inward] puts things away; on the hidden spot any sideways swipe brings something out. */
     private fun swipe(inward: Boolean) {
         val mascotHere = settings.mascot && IslandBus.home
         main.removeCallbacks(foldMascot)
         if (spotOnly) {
-            if (dismissed) dismissed = false else if (mascotHere) IslandBus.mascot = Mascot.IN
+            val back = !dismissed || tucked
+            dismissed = false
+            tucked = false
+            if (back && mascotHere) IslandBus.mascot = Mascot.IN
             refresh()
             return
         }
         if (!inward) return
         if (mascotHere && (IslandBus.mascot == Mascot.OUT || IslandBus.mascot == Mascot.RETURNING)) {
-            if (content().something) dismissed = true
+            if (content().something) { dismissed = true; tucked = true }
             if (IslandBus.mascot == Mascot.OUT) {
                 // It gets back in first; Home says when, and the island folds then.
                 IslandBus.foldAfterReturn = true
@@ -315,8 +338,9 @@ class IslandOverlayService : AccessibilityService() {
             // Swiped again while it was still on its way: fold now.
             IslandBus.foldAfterReturn = false
         }
-        if (mascotHere) IslandBus.mascot = Mascot.AWAY
+        if (mascotHere && IslandBus.mascot != Mascot.AWAY) tucked = true
         if (content().something) dismissed = true
+        if (mascotHere) IslandBus.mascot = Mascot.AWAY
         refresh()
     }
 
@@ -327,9 +351,9 @@ class IslandOverlayService : AccessibilityService() {
         collapse()
     }
 
-    private fun openApp() {
+    private fun openApp(route: Boolean) {
         val c = content()
-        val target = c.nav?.open ?: c.media?.open
+        val target = if (route) c.nav?.open else c.media?.open
         val sent = target != null && runCatching {
             if (Build.VERSION.SDK_INT >= 34) {
                 target.send(ActivityOptions.makeBasic().apply {
@@ -338,7 +362,7 @@ class IslandOverlayService : AccessibilityService() {
             } else target.send()
         }.isSuccess
         val pkg = c.media?.pkg
-        if (!sent && pkg != null) {
+        if (!sent && !route && pkg != null) {
             packageManager.getLaunchIntentForPackage(pkg)?.let { runCatching { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         }
         collapse()
@@ -349,16 +373,17 @@ class IslandOverlayService : AccessibilityService() {
         val p = pill ?: return
         val content = content()
         if (!content.something) return
-        val rect = pillRect()
+        // Opens from exactly where the closed pill is, widened or not.
+        val rect = RectF(IslandBus.pill)
         val v = newView(expanded = true)
         val frame = FrameLayout(this)
         frame.addView(v, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         v.bind(content, rect)
 
-        // The player's own widget, when the app has one. Navigation uses the built-in card.
+        // The player's own widget, when the app has one and music is all there is; otherwise the list.
         val d = resources.displayMetrics.density
         val widthPx = resources.displayMetrics.widthPixels - 2 * IslandView.WIDGET_SIDE_DP * d
-        val widget = content.media?.takeIf { content.nav == null && !content.torch && !content.hotspot }
+        val widget = content.media?.takeIf { content.nav == null && !content.torch && !content.hotspot && content.toy == null }
             ?.let { widgets?.create(it.pkg, (widthPx / d).toInt(), WIDGET_DP) }
         if (widget != null) {
             val height = WIDGET_DP * d
@@ -404,13 +429,13 @@ class IslandOverlayService : AccessibilityService() {
         if (widget != null) watchWindows(true)
     }
 
-    private fun collapse() {
+    private fun collapse(then: (() -> Unit)? = null) {
         val frame = sheet ?: return
         val v = card ?: return
         v.collapse {
             pill?.visibility = View.VISIBLE
             pill?.setWaving(IslandBus.media?.playing == true && IslandBus.nav == null && !spotOnly)
-            main.postDelayed({ if (sheet === frame) removeSheet() }, 32)
+            main.postDelayed({ if (sheet === frame) removeSheet(); then?.invoke() }, 32)
         }
     }
 
@@ -526,18 +551,13 @@ class IslandOverlayService : AccessibilityService() {
         }
     }
 
-    /** Widens the pill, evenly, until its label sits beside the camera instead of under it. */
-    private fun clearCamera(rect: RectF, content: IslandContent) {
+    /** Widens the pill, evenly about the camera, until what it shows sits beside the hole. */
+    private fun fit(v: IslandView, rect: RectF, content: IslandContent) {
         val d = resources.displayMetrics.density
         val cut = if (Build.VERSION.SDK_INT >= 30) wm.maximumWindowMetrics.windowInsets.displayCutout?.boundingRectTop else null
         val camera = if (cut == null || cut.isEmpty) 14 * d else minOf(cut.width() / 2f, 18 * d)
-        val running = content.toy
-        val label = running?.name ?: getString(
-            if (content.torch && content.hotspot) R.string.island_both else if (content.torch) R.string.island_torch else R.string.island_hotspot,
-        )
-        val text = Paint().apply { textSize = 12 * d; typeface = Typeface.DEFAULT_BOLD }.measureText(label)
-        val half = camera + 6 * d + text + 10 * d + (if (running != null) 24 * d else 0f)
         val centre = rect.centerX()
+        val half = minOf(v.halfNeeded(content, rect.height(), camera + 4 * d), centre - 8 * d, resources.displayMetrics.widthPixels - centre - 8 * d)
         if (half > rect.width() / 2f) { rect.left = centre - half; rect.right = centre + half }
     }
 

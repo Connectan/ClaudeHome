@@ -221,5 +221,13 @@
     <string name="sec_language">言語</string>
     <string name="sec_language_sum">アプリの表示言語を変更</string>
     <string name="language_system">システムの設定に従う</string>
+    <string name="drawer_anim">ドロワーの出し方</string>
+    <string name="drawer_speed">ドロワーの速さ</string>
+    <string name="drawer_anim_slide">下からスライド</string>
+    <string name="drawer_anim_zoom">ズーム</string>
+    <string name="drawer_anim_fade">フェード</string>
+    <string name="drawer_speed_normal">標準</string>
+    <string name="drawer_speed_fast">高速</string>
+    <string name="drawer_speed_fastest">最速</string>
 </resources>
 

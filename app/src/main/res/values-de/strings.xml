@@ -233,4 +233,12 @@
     <string name="sec_language">Sprache</string>
     <string name="sec_language_sum">App-Sprache ändern</string>
     <string name="language_system">Systemstandard</string>
+    <string name="drawer_anim">Animation der App-Liste</string>
+    <string name="drawer_speed">Tempo der App-Liste</string>
+    <string name="drawer_anim_slide">Hochschieben</string>
+    <string name="drawer_anim_zoom">Zoom</string>
+    <string name="drawer_anim_fade">Einblenden</string>
+    <string name="drawer_speed_normal">Normal</string>
+    <string name="drawer_speed_fast">Schnell</string>
+    <string name="drawer_speed_fastest">Am schnellsten</string>
 </resources>

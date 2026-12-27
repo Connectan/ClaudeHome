@@ -221,6 +221,7 @@ fun HomeScreen(
             }
         } else {
             pages()
+            HomeExtras.dock?.Strip(state, settings.mascot, homeAlpha)
             dock()
             Spacer(Modifier.height(10.dp))
         }
@@ -407,11 +408,14 @@ private fun Dock(
 fun DragGhost(state: LauncherState, apps: AppsSnapshot, spec: IconSpec, settings: LumenSettings) {
     val item = state.drag.item ?: return
     val iconDp = settings.iconSize.dp
+    // Picked up: a short springy lift, then it holds still.
+    val lift = remember { Animatable(1f) }
+    LaunchedEffect(Unit) { lift.animateTo(1.18f, state.motion(spring(dampingRatio = 0.45f, stiffness = state.stiff(700f)))) }
     Box(
         Modifier
             .offset { (state.drag.pos - state.drag.grab).round() }
             .size(iconDp)
-            .graphicsLayer { scaleX = 1.1f; scaleY = 1.1f },
+            .graphicsLayer { scaleX = lift.value; scaleY = lift.value },
     ) {
         when (item) {
             is AppItem -> apps.byKey[item.key]?.let { AppIconImage(it, spec, iconDp) }

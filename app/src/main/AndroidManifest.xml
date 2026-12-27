@@ -9,6 +9,8 @@
     <!-- The bundled wallpapers, and the hotspot state for the island. Neither asks the user. -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Only if granted with adb: accessibility off while PayPay is in use, back on at Home (AppGuard). -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <queries>
         <intent>

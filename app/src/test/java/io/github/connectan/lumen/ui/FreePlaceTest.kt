@@ -55,9 +55,11 @@ class FreePlaceTest {
     }
 
     @Test
-    fun aSidewaysPaneStaysOpenForAnIconFarDownThePage() {
+    fun aSidewaysPaneShowsAnIconFarDownThePageWithoutAnEmptyHalfBeforeIt() {
         val pages = home(a to 19).pages
-        assertEquals(2, panesOf(pages, 4, 5, halves = true, compact = true, free = true).size)
+        val shown = panesOf(pages, 4, 5, halves = true, compact = true, free = true)
+        assertEquals(1, shown.size)
+        assertTrue(shown.single().start > 0)
         assertEquals(1, panesOf(pages, 4, 5, halves = true, compact = true).size)
     }
 

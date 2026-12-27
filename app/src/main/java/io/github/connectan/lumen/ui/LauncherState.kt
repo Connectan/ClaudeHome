@@ -1,5 +1,8 @@
 package io.github.connectan.lumen.ui
 
+import io.github.connectan.lumen.island.AppGuard
+import io.github.connectan.lumen.data.DrawerSpeed
+import android.os.SystemClock
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.view.View
@@ -98,6 +101,9 @@ class OpenFolder(val id: String, val origin: Rect) {
 }
 
 /** Drag-and-drop state. Positions are in root (window) coordinates. */
+/** The icon just let go of: where it was on screen, so its new cell can fly in from there. */
+class Landing(val id: String, val topLeft: Offset, val at: Long)
+
 class DragState {
     var armed by mutableStateOf(false)
     var active by mutableStateOf(false)
@@ -170,6 +176,8 @@ fun buildPreview(
  * All launcher UI state and the actions that change it. Lives as long as the activity's
  * composition; [scope] carries the composition's frame clock, so animations run here.
  */
+private const val GUARD_MS = 350L
+
 class LauncherState(
     val graph: Graph,
     val scope: CoroutineScope,
@@ -260,16 +268,29 @@ class LauncherState(
 
     // ── drawer ──────────────────────────────────────────────────────────────
 
+    /** No overshoot, and it stops as soon as the eye cannot tell, so no frames are spent on a tail. */
+    private fun drawerSpring(closing: Boolean) = spring(
+        dampingRatio = 1f,
+        stiffness = stiff(
+            when (settings.drawerSpeed) {
+                DrawerSpeed.NORMAL -> 600f
+                DrawerSpeed.FAST -> 1500f
+                DrawerSpeed.FASTEST -> 3200f
+            },
+        ) * if (closing) 1.25f else 1f,
+        visibilityThreshold = 0.002f,
+    )
+
     fun openDrawer(search: Boolean = false) {
         menu = null; homeMenu = false
         if (search || settings.drawerKeyboard) focusSearch = true
-        scope.launch { drawer.animateTo(1f, motion(spring(dampingRatio = 0.9f, stiffness = stiff(420f)))) }
+        scope.launch { drawer.animateTo(1f, motion(drawerSpring(closing = false))) }
     }
 
     fun closeDrawer(instant: Boolean = false) {
         focusSearch = false
         scope.launch {
-            if (instant || animationsOff) drawer.snapTo(0f) else drawer.animateTo(0f, spring(dampingRatio = 1f, stiffness = stiff(520f)))
+            if (instant || animationsOff) drawer.snapTo(0f) else drawer.animateTo(0f, drawerSpring(closing = true))
             query = ""
         }
     }
@@ -287,7 +308,7 @@ class LauncherState(
         if (open && settings.drawerKeyboard) focusSearch = true
         scope.launch {
             if (animationsOff) drawer.snapTo(if (open) 1f else 0f)
-            else drawer.animateTo(if (open) 1f else 0f, spring(dampingRatio = 0.9f, stiffness = stiff(420f)), initialVelocity = -velocity / h)
+            else drawer.animateTo(if (open) 1f else 0f, drawerSpring(closing = !open), initialVelocity = -velocity / h)
             if (!open) { query = ""; focusSearch = false }
         }
     }
@@ -356,7 +377,10 @@ class LauncherState(
     // ── apps ────────────────────────────────────────────────────────────────
 
     fun launch(app: AppInfo, bounds: Rect?) {
-        Sys.launch(view, app, bounds?.toAndroidRect())
+        val rect = bounds?.toAndroidRect()
+        // PayPay: accessibility off first, and a moment for the system to take it in before it looks.
+        if (app.pkg in AppGuard.PACKAGES && AppGuard.pause(view.context, fromHome = true)) view.postDelayed({ Sys.launch(view, app, rect) }, GUARD_MS)
+        else Sys.launch(view, app, rect)
         graph.usage.record(app.key)
         menu = null
         recents = false
@@ -586,6 +610,9 @@ class LauncherState(
         val t = drag.pending ?: drag.target
         drag.active.let { active ->
             val left = originCell((t as? DropTarget.Cell)?.page)
+            if (active && item != null && !animationsOff && (t is DropTarget.Page || t is DropTarget.Dock || t is DropTarget.Cell || t == null)) {
+                landed = Landing(item.id, drag.pos - drag.grab, SystemClock.uptimeMillis())
+            }
             // Drop the drag overlay first; a window launch waits one frame so it is gone before Home pauses.
             drag.reset()
             if (active && item != null && t != null) {
@@ -593,6 +620,8 @@ class LauncherState(
             }
         }
     }
+
+    var landed: Landing? = null
 
     fun cancelArm() {
         drag.armed = false

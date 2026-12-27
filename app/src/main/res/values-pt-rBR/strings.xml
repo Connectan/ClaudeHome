@@ -233,4 +233,12 @@
     <string name="sec_language">Idioma</string>
     <string name="sec_language_sum">Alterar o idioma do app</string>
     <string name="language_system">Padrão do sistema</string>
+    <string name="drawer_anim">Animação da gaveta</string>
+    <string name="drawer_speed">Velocidade da gaveta</string>
+    <string name="drawer_anim_slide">Deslizar</string>
+    <string name="drawer_anim_zoom">Zoom</string>
+    <string name="drawer_anim_fade">Esmaecer</string>
+    <string name="drawer_speed_normal">Normal</string>
+    <string name="drawer_speed_fast">Rápida</string>
+    <string name="drawer_speed_fastest">Máxima</string>
 </resources>
